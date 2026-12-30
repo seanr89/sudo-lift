@@ -2,9 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/nutrition/meal_entry_sheet.dart';
+import '../../features/nutrition/nutrition_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/plan/plan_screen.dart';
+import '../../features/profile/profile_screen.dart';
+import '../../features/today/session_detail_screen.dart';
+import '../../features/today/today_screen.dart';
+import '../../features/workouts/workout_screen.dart';
 import '../providers/core_providers.dart';
-import 'placeholder_screens.dart';
 
 /// Named route paths for Sudo Lift.
 abstract final class AppRoutes {
@@ -80,20 +86,36 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
                 path: AppRoutes.today,
                 name: 'today',
                 builder: (BuildContext context, GoRouterState state) =>
-                    const TodayPlaceholderScreen(),
+                    TodayScreen(
+                  onQuickLog: () => showMealEntrySheet(
+                    context,
+                    initialDate: DateTime.now(),
+                  ),
+                ),
                 routes: <RouteBase>[
                   GoRoute(
                     path: 'history/:sessionId',
                     name: 'session-detail',
+                    redirect: (BuildContext context, GoRouterState state) {
+                      final sessionId =
+                          int.tryParse(state.pathParameters['sessionId'] ?? '');
+                      if (sessionId == null) {
+                        return AppRoutes.today;
+                      }
+                      return null;
+                    },
                     builder: (BuildContext context, GoRouterState state) {
                       final sessionId =
                           int.tryParse(state.pathParameters['sessionId'] ?? '');
                       if (sessionId == null) {
-                        return const TodayPlaceholderScreen();
+                        return TodayScreen(
+                          onQuickLog: () => showMealEntrySheet(
+                            context,
+                            initialDate: DateTime.now(),
+                          ),
+                        );
                       }
-                      return SessionDetailPlaceholderScreen(
-                        sessionId: sessionId,
-                      );
+                      return SessionDetailScreen(sessionId: sessionId);
                     },
                   ),
                 ],
@@ -106,7 +128,7 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
                 path: AppRoutes.plan,
                 name: 'plan',
                 builder: (BuildContext context, GoRouterState state) =>
-                    const PlanPlaceholderScreen(),
+                    const PlanScreen(),
               ),
             ],
           ),
@@ -116,7 +138,7 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
                 path: AppRoutes.calories,
                 name: 'calories',
                 builder: (BuildContext context, GoRouterState state) =>
-                    const CaloriesPlaceholderScreen(),
+                    const NutritionScreen(),
               ),
             ],
           ),
@@ -126,7 +148,7 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
                 path: AppRoutes.profile,
                 name: 'profile',
                 builder: (BuildContext context, GoRouterState state) =>
-                    const ProfilePlaceholderScreen(),
+                    const ProfileScreen(),
               ),
             ],
           ),
@@ -136,13 +158,26 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
         parentNavigatorKey: rootNavigatorKey,
         path: '/workout/:sessionId',
         name: 'workout',
+        redirect: (BuildContext context, GoRouterState state) {
+          final sessionId =
+              int.tryParse(state.pathParameters['sessionId'] ?? '');
+          if (sessionId == null) {
+            return AppRoutes.today;
+          }
+          return null;
+        },
         builder: (BuildContext context, GoRouterState state) {
           final sessionId =
               int.tryParse(state.pathParameters['sessionId'] ?? '');
           if (sessionId == null) {
-            return const TodayPlaceholderScreen();
+            return TodayScreen(
+              onQuickLog: () => showMealEntrySheet(
+                context,
+                initialDate: DateTime.now(),
+              ),
+            );
           }
-          return WorkoutPlaceholderScreen(sessionId: sessionId);
+          return WorkoutScreen(sessionId: sessionId);
         },
       ),
     ],
