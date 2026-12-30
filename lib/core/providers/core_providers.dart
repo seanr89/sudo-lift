@@ -7,7 +7,11 @@ import '../database/daos/nutrition_dao.dart';
 import '../database/daos/plan_dao.dart';
 import '../database/daos/profile_dao.dart';
 import '../database/daos/workout_dao.dart';
+import '../database/exercise_seeder.dart';
 import '../domain/models/exercise_item.dart';
+import '../platform/backup_file_service.dart';
+import '../platform/rest_notification_service.dart';
+import '../platform/wakelock_service.dart';
 
 final appDatabaseProvider = Provider<AppDatabase>((Ref ref) {
   final db = AppDatabase();
@@ -51,4 +55,21 @@ final profileExistsProvider = Provider<AsyncValue<bool>>((Ref ref) {
 
 final allExercisesProvider = StreamProvider<List<ExerciseItem>>((Ref ref) {
   return ref.watch(exerciseDaoProvider).watchAllExercises();
+});
+
+final restNotificationServiceProvider = Provider<RestNotificationService>(
+  (Ref ref) => createRestNotificationService(),
+);
+
+final wakelockServiceProvider = Provider<WakelockService>(
+  (Ref ref) => createWakelockService(),
+);
+
+final backupFileServiceProvider = Provider<BackupFileService>(
+  (Ref ref) => createBackupFileService(),
+);
+
+final catalogSyncProvider = FutureProvider<void>((Ref ref) async {
+  final db = ref.watch(appDatabaseProvider);
+  await ExerciseSeeder.syncIfNeeded(db);
 });

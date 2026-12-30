@@ -1,25 +1,31 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+
+import 'app.dart';
+import 'core/platform/rest_notification_service.dart';
+import 'core/providers/core_providers.dart';
 
 void main() {
-  runApp(const SudoLiftApp());
-}
+  WidgetsFlutterBinding.ensureInitialized();
+  tz_data.initializeTimeZones();
 
-class SudoLiftApp extends StatelessWidget {
-  const SudoLiftApp({super.key});
+  final RestNotificationService notificationService =
+      createRestNotificationService();
+  unawaited(
+    notificationService.initialize().catchError((Object error, StackTrace st) {
+      debugPrint('Failed to initialize rest notifications: $error\n$st');
+    }),
+  );
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Sudo Lift',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-        useMaterial3: true,
-      ),
-      home: const Scaffold(
-        body: Center(
-          child: Text('Sudo Lift'),
-        ),
-      ),
-    );
-  }
+  runApp(
+    ProviderScope(
+      overrides: [
+        restNotificationServiceProvider.overrideWithValue(notificationService),
+      ],
+      child: const SudoLiftApp(),
+    ),
+  );
 }
