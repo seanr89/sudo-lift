@@ -1,0 +1,455 @@
+import 'package:drift/drift.dart';
+
+import '../../domain/models/backup_payload.dart';
+import '../../domain/models/enums.dart';
+import '../app_database.dart';
+import '../tables.dart';
+
+part 'backup_dao.g.dart';
+
+@DriftAccessor(
+  tables: <Type>[
+    UserProfiles,
+    WeightLogs,
+    WorkoutPlans,
+    PlanDays,
+    PlanExercises,
+    WorkoutSessions,
+    SessionExercises,
+    LoggedSets,
+    CalorieEntries,
+  ],
+)
+class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
+  BackupDao(super.db);
+
+  /// Snapshots all 9 user tables inside a single read transaction.
+  ///
+  /// The static `exercises` catalog table is intentionally excluded from user
+  /// backups.
+  Future<BackupPayload> readAllUserData({DateTime? exportedAt}) {
+    final timestamp = (exportedAt ?? DateTime.now()).toUtc();
+    return transaction(() async {
+      final profileRow = await (select(userProfiles)
+            ..orderBy(<OrderingTerm Function($UserProfilesTable)>[
+              ($UserProfilesTable t) => OrderingTerm.asc(t.id),
+            ])
+            ..limit(1))
+          .getSingleOrNull();
+
+      final weightRows = await (select(weightLogs)
+            ..orderBy(<OrderingTerm Function($WeightLogsTable)>[
+              ($WeightLogsTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final planRows = await (select(workoutPlans)
+            ..orderBy(<OrderingTerm Function($WorkoutPlansTable)>[
+              ($WorkoutPlansTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final dayRows = await (select(planDays)
+            ..orderBy(<OrderingTerm Function($PlanDaysTable)>[
+              ($PlanDaysTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final planExerciseRows = await (select(planExercises)
+            ..orderBy(<OrderingTerm Function($PlanExercisesTable)>[
+              ($PlanExercisesTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final sessionRows = await (select(workoutSessions)
+            ..orderBy(<OrderingTerm Function($WorkoutSessionsTable)>[
+              ($WorkoutSessionsTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final sessionExerciseRows = await (select(sessionExercises)
+            ..orderBy(<OrderingTerm Function($SessionExercisesTable)>[
+              ($SessionExercisesTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final setRows = await (select(loggedSets)
+            ..orderBy(<OrderingTerm Function($LoggedSetsTable)>[
+              ($LoggedSetsTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final calorieRows = await (select(calorieEntries)
+            ..orderBy(<OrderingTerm Function($CalorieEntriesTable)>[
+              ($CalorieEntriesTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      return BackupPayload(
+        backupVersion: kBackupVersion,
+        app: kBackupAppName,
+        exportedAtIso: timestamp.toIso8601String(),
+        data: BackupData(
+          userProfile: profileRow == null
+              ? null
+              : BackupUserProfile(
+                  id: profileRow.id,
+                  age: profileRow.age,
+                  sex: profileRow.sex.dbValue,
+                  heightCm: profileRow.heightCm,
+                  weightKg: profileRow.weightKg,
+                  activityLevel: profileRow.activityLevel.dbValue,
+                  goal: profileRow.goal.dbValue,
+                  daysPerWeek: profileRow.daysPerWeek,
+                  activeEnvironment: profileRow.activeEnvironment.dbValue,
+                  gymEquipmentJson: profileRow.gymEquipmentJson,
+                  homeEquipmentJson: profileRow.homeEquipmentJson,
+                  unitSystem: profileRow.unitSystem.dbValue,
+                  themeMode: profileRow.themeMode.dbValue,
+                  wakelockEnabled: profileRow.wakelockEnabled,
+                  catalogVersion: profileRow.catalogVersion,
+                  updatedAt: profileRow.updatedAt.millisecondsSinceEpoch,
+                ),
+          weightLogs: weightRows
+              .map(
+                (WeightLog r) => BackupWeightLog(
+                  id: r.id,
+                  weightKg: r.weightKg,
+                  recordedAt: r.recordedAt.millisecondsSinceEpoch,
+                  note: r.note,
+                ),
+              )
+              .toList(growable: false),
+          workoutPlans: planRows
+              .map(
+                (WorkoutPlan r) => BackupWorkoutPlan(
+                  id: r.id,
+                  name: r.name,
+                  splitType: r.splitType.dbValue,
+                  environment: r.environment.dbValue,
+                  daysPerWeek: r.daysPerWeek,
+                  nextDayIndex: r.nextDayIndex,
+                  isActive: r.isActive,
+                  createdAt: r.createdAt.millisecondsSinceEpoch,
+                ),
+              )
+              .toList(growable: false),
+          planDays: dayRows
+              .map(
+                (PlanDay r) => BackupPlanDay(
+                  id: r.id,
+                  planId: r.planId,
+                  dayIndex: r.dayIndex,
+                  label: r.label,
+                ),
+              )
+              .toList(growable: false),
+          planExercises: planExerciseRows
+              .map(
+                (PlanExercise r) => BackupPlanExercise(
+                  id: r.id,
+                  planDayId: r.planDayId,
+                  sortOrder: r.sortOrder,
+                  movementPattern: r.movementPattern.dbValue,
+                  exerciseId: r.exerciseId,
+                  targetSets: r.targetSets,
+                  repMin: r.repMin,
+                  repMax: r.repMax,
+                  restSeconds: r.restSeconds,
+                ),
+              )
+              .toList(growable: false),
+          workoutSessions: sessionRows
+              .map(
+                (WorkoutSession r) => BackupWorkoutSession(
+                  id: r.id,
+                  planId: r.planId,
+                  planDayId: r.planDayId,
+                  dayLabel: r.dayLabel,
+                  environmentUsed: r.environmentUsed.dbValue,
+                  status: r.status.dbValue,
+                  startedAt: r.startedAt.millisecondsSinceEpoch,
+                  completedAt: r.completedAt?.millisecondsSinceEpoch,
+                  restEndEpochMs: r.restEndEpochMs,
+                ),
+              )
+              .toList(growable: false),
+          sessionExercises: sessionExerciseRows
+              .map(
+                (SessionExercise r) => BackupSessionExercise(
+                  id: r.id,
+                  sessionId: r.sessionId,
+                  sortOrder: r.sortOrder,
+                  movementPattern: r.movementPattern.dbValue,
+                  exerciseId: r.exerciseId,
+                  targetSets: r.targetSets,
+                  repMin: r.repMin,
+                  repMax: r.repMax,
+                  restSeconds: r.restSeconds,
+                ),
+              )
+              .toList(growable: false),
+          loggedSets: setRows
+              .map(
+                (LoggedSet r) => BackupLoggedSet(
+                  id: r.id,
+                  sessionId: r.sessionId,
+                  sessionExerciseId: r.sessionExerciseId,
+                  exerciseId: r.exerciseId,
+                  setNumber: r.setNumber,
+                  weightKg: r.weightKg,
+                  reps: r.reps,
+                  isCompleted: r.isCompleted,
+                  completedAt: r.completedAt?.millisecondsSinceEpoch,
+                ),
+              )
+              .toList(growable: false),
+          calorieEntries: calorieRows
+              .map(
+                (CalorieEntry r) => BackupCalorieEntry(
+                  id: r.id,
+                  dateIso: r.dateIso,
+                  label: r.label,
+                  calories: r.calories,
+                  proteinG: r.proteinG,
+                  createdAt: r.createdAt.millisecondsSinceEpoch,
+                ),
+              )
+              .toList(growable: false),
+        ),
+      );
+    });
+  }
+
+  /// Atomically deletes all 9 user tables in FK-safe order and inserts all
+  /// rows from [payload] inside a single SQLite transaction.
+  ///
+  /// The static `exercises` catalog table is left untouched. If any insert
+  /// fails (for example due to a foreign key violation), the entire
+  /// transaction rolls back and existing data stays intact.
+  Future<void> atomicReplaceAll(BackupPayload payload) {
+    final data = payload.data;
+    return transaction(() async {
+      await _deleteAllUserTables();
+
+      final profile = data.userProfile;
+      if (profile != null) {
+        await into(userProfiles).insert(
+          UserProfilesCompanion.insert(
+            id: Value<int>(profile.id),
+            age: profile.age,
+            sex: BiologicalSex.fromDbValue(profile.sex),
+            heightCm: profile.heightCm,
+            weightKg: profile.weightKg,
+            activityLevel: ActivityLevel.fromDbValue(profile.activityLevel),
+            goal: FitnessGoal.fromDbValue(profile.goal),
+            daysPerWeek: profile.daysPerWeek,
+            activeEnvironment:
+                TrainingEnvironment.fromDbValue(profile.activeEnvironment),
+            gymEquipmentJson: profile.gymEquipmentJson,
+            homeEquipmentJson: profile.homeEquipmentJson,
+            unitSystem: Value<UnitSystem>(
+              UnitSystem.fromDbValue(profile.unitSystem),
+            ),
+            themeMode: Value<AppThemeMode>(
+              AppThemeMode.fromDbValue(profile.themeMode),
+            ),
+            wakelockEnabled: Value<bool>(profile.wakelockEnabled),
+            catalogVersion: Value<int>(profile.catalogVersion),
+            updatedAt: DateTime.fromMillisecondsSinceEpoch(profile.updatedAt),
+          ),
+        );
+      }
+
+      await batch((Batch b) {
+        if (data.weightLogs.isNotEmpty) {
+          b.insertAll(
+            weightLogs,
+            data.weightLogs
+                .map(
+                  (BackupWeightLog r) => WeightLogsCompanion.insert(
+                    id: Value<int>(r.id),
+                    weightKg: r.weightKg,
+                    recordedAt: DateTime.fromMillisecondsSinceEpoch(
+                      r.recordedAt,
+                    ),
+                    note: Value<String?>(r.note),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
+        if (data.workoutPlans.isNotEmpty) {
+          b.insertAll(
+            workoutPlans,
+            data.workoutPlans
+                .map(
+                  (BackupWorkoutPlan r) => WorkoutPlansCompanion.insert(
+                    id: Value<int>(r.id),
+                    name: r.name,
+                    splitType: SplitType.fromDbValue(r.splitType),
+                    environment: TrainingEnvironment.fromDbValue(r.environment),
+                    daysPerWeek: r.daysPerWeek,
+                    nextDayIndex: Value<int>(r.nextDayIndex),
+                    isActive: Value<bool>(r.isActive),
+                    createdAt: DateTime.fromMillisecondsSinceEpoch(r.createdAt),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
+        if (data.planDays.isNotEmpty) {
+          b.insertAll(
+            planDays,
+            data.planDays
+                .map(
+                  (BackupPlanDay r) => PlanDaysCompanion.insert(
+                    id: Value<int>(r.id),
+                    planId: r.planId,
+                    dayIndex: r.dayIndex,
+                    label: r.label,
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
+        if (data.planExercises.isNotEmpty) {
+          b.insertAll(
+            planExercises,
+            data.planExercises
+                .map(
+                  (BackupPlanExercise r) => PlanExercisesCompanion.insert(
+                    id: Value<int>(r.id),
+                    planDayId: r.planDayId,
+                    sortOrder: r.sortOrder,
+                    movementPattern: MovementPattern.fromDbValue(
+                      r.movementPattern,
+                    ),
+                    exerciseId: r.exerciseId,
+                    targetSets: Value<int>(r.targetSets),
+                    repMin: r.repMin,
+                    repMax: r.repMax,
+                    restSeconds: r.restSeconds,
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
+        if (data.workoutSessions.isNotEmpty) {
+          b.insertAll(
+            workoutSessions,
+            data.workoutSessions
+                .map(
+                  (BackupWorkoutSession r) => WorkoutSessionsCompanion.insert(
+                    id: Value<int>(r.id),
+                    planId: Value<int?>(r.planId),
+                    planDayId: Value<int?>(r.planDayId),
+                    dayLabel: r.dayLabel,
+                    environmentUsed: TrainingEnvironment.fromDbValue(
+                      r.environmentUsed,
+                    ),
+                    status: SessionStatus.fromDbValue(r.status),
+                    startedAt: DateTime.fromMillisecondsSinceEpoch(r.startedAt),
+                    completedAt: Value<DateTime?>(
+                      r.completedAt == null
+                          ? null
+                          : DateTime.fromMillisecondsSinceEpoch(r.completedAt!),
+                    ),
+                    restEndEpochMs: Value<int?>(r.restEndEpochMs),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
+        if (data.sessionExercises.isNotEmpty) {
+          b.insertAll(
+            sessionExercises,
+            data.sessionExercises
+                .map(
+                  (BackupSessionExercise r) => SessionExercisesCompanion.insert(
+                    id: Value<int>(r.id),
+                    sessionId: r.sessionId,
+                    sortOrder: r.sortOrder,
+                    movementPattern: MovementPattern.fromDbValue(
+                      r.movementPattern,
+                    ),
+                    exerciseId: r.exerciseId,
+                    targetSets: r.targetSets,
+                    repMin: r.repMin,
+                    repMax: r.repMax,
+                    restSeconds: r.restSeconds,
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
+        if (data.loggedSets.isNotEmpty) {
+          b.insertAll(
+            loggedSets,
+            data.loggedSets
+                .map(
+                  (BackupLoggedSet r) => LoggedSetsCompanion.insert(
+                    id: Value<int>(r.id),
+                    sessionId: r.sessionId,
+                    sessionExerciseId: r.sessionExerciseId,
+                    exerciseId: r.exerciseId,
+                    setNumber: r.setNumber,
+                    weightKg: Value<double>(r.weightKg),
+                    reps: Value<int>(r.reps),
+                    isCompleted: Value<bool>(r.isCompleted),
+                    completedAt: Value<DateTime?>(
+                      r.completedAt == null
+                          ? null
+                          : DateTime.fromMillisecondsSinceEpoch(r.completedAt!),
+                    ),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
+        if (data.calorieEntries.isNotEmpty) {
+          b.insertAll(
+            calorieEntries,
+            data.calorieEntries
+                .map(
+                  (BackupCalorieEntry r) => CalorieEntriesCompanion.insert(
+                    id: Value<int>(r.id),
+                    dateIso: r.dateIso,
+                    label: r.label,
+                    calories: r.calories,
+                    proteinG: r.proteinG,
+                    createdAt: DateTime.fromMillisecondsSinceEpoch(r.createdAt),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+      });
+    });
+  }
+
+  /// Wipes all 9 user tables in FK-safe order inside one transaction, leaving
+  /// the static `exercises` catalog intact.
+  Future<void> resetAllUserData() {
+    return transaction(_deleteAllUserTables);
+  }
+
+  Future<void> _deleteAllUserTables() async {
+    await delete(loggedSets).go();
+    await delete(sessionExercises).go();
+    await delete(workoutSessions).go();
+    await delete(planExercises).go();
+    await delete(planDays).go();
+    await delete(workoutPlans).go();
+    await delete(calorieEntries).go();
+    await delete(weightLogs).go();
+    await delete(userProfiles).go();
+  }
+}
