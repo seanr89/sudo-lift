@@ -1,7 +1,29 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.reader(Charsets.UTF_8).use { keystoreProperties.load(it) }
+}
+
+fun resolveKeystoreFile(path: String?): File? {
+    if (path.isNullOrBlank()) return null
+    val candidate = File(path)
+    if (candidate.isAbsolute) return candidate
+    val inApp = file(path)
+    if (inApp.exists()) return inApp
+    val inRoot = rootProject.file(path)
+    if (inRoot.exists()) return inRoot
+    val inAppFromRoot = rootProject.file("app/$path")
+    if (inAppFromRoot.exists()) return inAppFromRoot
+    return inApp
 }
 
 android {
@@ -28,10 +50,45 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = System.getenv("KEY_ALIAS")
+                ?: System.getenv("ANDROID_KEY_ALIAS")
+                ?: keystoreProperties["keyAlias"] as String?
+            keyPassword = System.getenv("KEY_PASSWORD")
+                ?: System.getenv("ANDROID_KEY_PASSWORD")
+                ?: keystoreProperties["keyPassword"] as String?
+            val storeFilePath = System.getenv("KEYSTORE_PATH")
+                ?: System.getenv("ANDROID_KEYSTORE_PATH")
+                ?: keystoreProperties["storeFile"] as String?
+            storeFile = resolveKeystoreFile(storeFilePath)
+            storePassword = System.getenv("STORE_PASSWORD")
+                ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                ?: keystoreProperties["storePassword"] as String?
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            val releaseSigning = signingConfigs.getByName("release")
+            val hasKeystore = releaseSigning.storeFile?.exists() == true
+            val hasAlias = !releaseSigning.keyAlias.isNullOrEmpty()
+            val hasStorePassword = !releaseSigning.storePassword.isNullOrEmpty()
+            val hasKeyPassword = !releaseSigning.keyPassword.isNullOrEmpty()
+            val isReleaseSigningConfigured =
+                hasKeystore && hasAlias && hasStorePassword && hasKeyPassword
+
+            signingConfig = if (isReleaseSigningConfigured) {
+                releaseSigning
+            } else {
+                logger.warn(
+                    "WARNING: Release signing credentials or keystore not found; " +
+                        "falling back to debug signing config.",
+                )
+                signingConfigs.getByName("debug")
+            }
+        }
+        debug {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
