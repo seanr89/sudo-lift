@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/analytics/exercise_progress_screen.dart';
+import '../../features/analytics/workout_history_screen.dart';
 import '../../features/nutrition/meal_entry_sheet.dart';
 import '../../features/nutrition/nutrition_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -16,11 +18,13 @@ import '../providers/core_providers.dart';
 abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String today = '/today';
+  static const String history = '/today/history';
   static const String plan = '/plan';
   static const String calories = '/calories';
   static const String profile = '/profile';
 
   static String sessionDetail(int sessionId) => '/today/history/$sessionId';
+  static String exerciseProgress(String exerciseId) => '/exercise/$exerciseId';
   static String workout(int sessionId) => '/workout/$sessionId';
 }
 
@@ -94,6 +98,12 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
                 ),
                 routes: <RouteBase>[
                   GoRoute(
+                    path: 'history',
+                    name: 'workout-history',
+                    builder: (BuildContext context, GoRouterState state) =>
+                        const WorkoutHistoryScreen(),
+                  ),
+                  GoRoute(
                     path: 'history/:sessionId',
                     name: 'session-detail',
                     redirect: (BuildContext context, GoRouterState state) {
@@ -153,6 +163,15 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/exercise/:exerciseId',
+        name: 'exercise-progress',
+        builder: (BuildContext context, GoRouterState state) {
+          final exerciseId = state.pathParameters['exerciseId'] ?? '';
+          return ExerciseProgressScreen(exerciseId: exerciseId);
+        },
       ),
       GoRoute(
         parentNavigatorKey: rootNavigatorKey,

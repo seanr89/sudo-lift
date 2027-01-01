@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../domain/models/enums.dart';
 import '../../domain/models/exercise_item.dart';
 import '../../domain/models/progression_hint.dart';
+import '../../domain/workout_metrics.dart';
 import '../app_database.dart';
 import '../tables.dart';
 import 'exercise_dao.dart';
@@ -65,6 +66,18 @@ final class WorkoutSessionSummary {
   final int totalSets;
   final int completedSets;
   final double totalVolumeKg;
+}
+
+final class WorkoutHistoryPage {
+  const WorkoutHistoryPage({
+    required this.items,
+    required this.totalCount,
+    required this.hasMore,
+  });
+
+  final List<WorkoutSessionSummary> items;
+  final int totalCount;
+  final bool hasMore;
 }
 
 final class ExercisePr {
@@ -415,6 +428,206 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
 
     if (sessions.isEmpty) return const <WorkoutSessionSummary>[];
 
+    return _hydrateSessionSummaries(sessions);
+  }
+
+  /// Queries a paginated, filtered slice of completed workout sessions.
+  ///
+  /// [endDate] is treated inclusively through `23:59:59.999` local time.
+  Future<WorkoutHistoryPage> getCompletedSessionsPage({
+    TrainingEnvironment? environment,
+    String? dayLabel,
+    DateTime? startDate,
+    DateTime? endDate,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    Expression<bool> buildPredicate($WorkoutSessionsTable t) {
+      Expression<bool> predicate =
+          t.status.equalsValue(SessionStatus.completed);
+      if (environment != null) {
+        predicate = predicate & t.environmentUsed.equalsValue(environment);
+      }
+      if (dayLabel != null && dayLabel.isNotEmpty) {
+        predicate = predicate & t.dayLabel.equals(dayLabel);
+      }
+      if (startDate != null) {
+        final startMs = DateTime(
+          startDate.year,
+          startDate.month,
+          startDate.day,
+        ).millisecondsSinceEpoch;
+        predicate = predicate &
+            (t.completedAt.isBiggerOrEqualValue(startMs) |
+                (t.completedAt.isNull() &
+                    t.startedAt.isBiggerOrEqualValue(startMs)));
+      }
+      if (endDate != null) {
+        final endMs = DateTime(
+          endDate.year,
+          endDate.month,
+          endDate.day,
+          23,
+          59,
+          59,
+          999,
+        ).millisecondsSinceEpoch;
+        predicate = predicate &
+            (t.completedAt.isSmallerOrEqualValue(endMs) |
+                (t.completedAt.isNull() &
+                    t.startedAt.isSmallerOrEqualValue(endMs)));
+      }
+      return predicate;
+    }
+
+    final countExpr = workoutSessions.id.count();
+    final countQuery = selectOnly(workoutSessions)
+      ..addColumns(<Expression<Object>>[countExpr])
+      ..where(buildPredicate(workoutSessions));
+    final countRow = await countQuery.getSingle();
+    final totalCount = countRow.read(countExpr) ?? 0;
+
+    if (totalCount == 0 || offset >= totalCount) {
+      return WorkoutHistoryPage(
+        items: const <WorkoutSessionSummary>[],
+        totalCount: totalCount,
+        hasMore: false,
+      );
+    }
+
+    final sessions = await (select(workoutSessions)
+          ..where(buildPredicate)
+          ..orderBy(<OrderingTerm Function($WorkoutSessionsTable)>[
+            ($WorkoutSessionsTable t) => OrderingTerm.desc(t.completedAt),
+            ($WorkoutSessionsTable t) => OrderingTerm.desc(t.startedAt),
+            ($WorkoutSessionsTable t) => OrderingTerm.desc(t.id),
+          ])
+          ..limit(limit, offset: offset))
+        .get();
+
+    final items = await _hydrateSessionSummaries(sessions);
+    return WorkoutHistoryPage(
+      items: items,
+      totalCount: totalCount,
+      hasMore: offset + items.length < totalCount,
+    );
+  }
+
+  /// Returns sorted distinct `day_label` values across completed sessions.
+  Future<List<String>> getDistinctCompletedDayLabels() async {
+    final query = selectOnly(workoutSessions, distinct: true)
+      ..addColumns(<Expression<Object>>[workoutSessions.dayLabel])
+      ..where(workoutSessions.status.equalsValue(SessionStatus.completed))
+      ..orderBy(<OrderingTerm>[OrderingTerm.asc(workoutSessions.dayLabel)]);
+    final rows = await query.get();
+    return rows
+        .map((TypedResult row) => row.read(workoutSessions.dayLabel)!)
+        .toList(growable: false);
+  }
+
+  /// Streams completed set records for [exerciseId], ordered chronologically.
+  Stream<List<CompletedSetRecord>> watchCompletedSetsForExercise(
+    String exerciseId,
+  ) {
+    return customSelect(
+      'SELECT 1',
+      readsFrom: <ResultSetImplementation<Table, dynamic>>{
+        workoutSessions,
+        loggedSets,
+        exercises,
+      },
+    ).watch().asyncMap((_) => getCompletedSetsForExercise(exerciseId));
+  }
+
+  /// Fetches completed set records for [exerciseId], ordered chronologically.
+  Future<List<CompletedSetRecord>> getCompletedSetsForExercise(
+    String exerciseId,
+  ) async {
+    final query = select(loggedSets).join(<Join<HasResultSet, dynamic>>[
+      innerJoin(
+        workoutSessions,
+        workoutSessions.id.equalsExp(loggedSets.sessionId),
+      ),
+      innerJoin(
+        exercises,
+        exercises.id.equalsExp(loggedSets.exerciseId),
+      ),
+    ])
+      ..where(
+        loggedSets.exerciseId.equals(exerciseId) &
+            workoutSessions.status.equalsValue(SessionStatus.completed) &
+            loggedSets.isCompleted.equals(true),
+      )
+      ..orderBy(<OrderingTerm>[
+        OrderingTerm.asc(workoutSessions.completedAt),
+        OrderingTerm.asc(workoutSessions.startedAt),
+        OrderingTerm.asc(workoutSessions.id),
+        OrderingTerm.asc(loggedSets.setNumber),
+        OrderingTerm.asc(loggedSets.id),
+      ]);
+
+    final rows = await query.get();
+    return _rowsToCompletedSetRecords(rows);
+  }
+
+  /// Streams all completed sets with session and exercise context.
+  Stream<List<CompletedSetRecord>> watchAllCompletedSetsWithContext({
+    DateTime? since,
+  }) {
+    return customSelect(
+      'SELECT 1',
+      readsFrom: <ResultSetImplementation<Table, dynamic>>{
+        workoutSessions,
+        loggedSets,
+        exercises,
+      },
+    ).watch().asyncMap((_) => getAllCompletedSetsWithContext(since: since));
+  }
+
+  /// Fetches all completed sets with session and exercise context, optionally
+  /// constrained to sessions completed/started on or after [since].
+  Future<List<CompletedSetRecord>> getAllCompletedSetsWithContext({
+    DateTime? since,
+  }) async {
+    Expression<bool> predicate =
+        workoutSessions.status.equalsValue(SessionStatus.completed) &
+            loggedSets.isCompleted.equals(true);
+    if (since != null) {
+      final sinceMs = since.millisecondsSinceEpoch;
+      predicate = predicate &
+          (workoutSessions.completedAt.isBiggerOrEqualValue(sinceMs) |
+              (workoutSessions.completedAt.isNull() &
+                  workoutSessions.startedAt.isBiggerOrEqualValue(sinceMs)));
+    }
+
+    final query = select(loggedSets).join(<Join<HasResultSet, dynamic>>[
+      innerJoin(
+        workoutSessions,
+        workoutSessions.id.equalsExp(loggedSets.sessionId),
+      ),
+      innerJoin(
+        exercises,
+        exercises.id.equalsExp(loggedSets.exerciseId),
+      ),
+    ])
+      ..where(predicate)
+      ..orderBy(<OrderingTerm>[
+        OrderingTerm.asc(workoutSessions.completedAt),
+        OrderingTerm.asc(workoutSessions.startedAt),
+        OrderingTerm.asc(workoutSessions.id),
+        OrderingTerm.asc(loggedSets.setNumber),
+        OrderingTerm.asc(loggedSets.id),
+      ]);
+
+    final rows = await query.get();
+    return _rowsToCompletedSetRecords(rows);
+  }
+
+  Future<List<WorkoutSessionSummary>> _hydrateSessionSummaries(
+    List<WorkoutSession> sessions,
+  ) async {
+    if (sessions.isEmpty) return const <WorkoutSessionSummary>[];
+
     final sessionIds = sessions.map((WorkoutSession s) => s.id).toList();
     final sets = await (select(loggedSets)
           ..where(($LoggedSetsTable t) => t.sessionId.isIn(sessionIds)))
@@ -440,6 +653,29 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
         totalSets: sessionSets.length,
         completedSets: completedCount,
         totalVolumeKg: volumeKg,
+      );
+    }).toList(growable: false);
+  }
+
+  List<CompletedSetRecord> _rowsToCompletedSetRecords(List<TypedResult> rows) {
+    final exerciseCache = <String, ExerciseItem>{};
+    return rows.map((TypedResult row) {
+      final s = row.readTable(loggedSets);
+      final session = row.readTable(workoutSessions);
+      final exRow = row.readTable(exercises);
+      final exercise = exerciseCache.putIfAbsent(
+        exRow.id,
+        () => ExerciseDao.rowToItem(exRow),
+      );
+      return CompletedSetRecord(
+        sessionId: session.id,
+        sessionDate: session.completedAt ?? session.startedAt,
+        dayLabel: session.dayLabel,
+        environment: session.environmentUsed,
+        exercise: exercise,
+        setNumber: s.setNumber,
+        weightKg: s.weightKg,
+        reps: s.reps,
       );
     }).toList(growable: false);
   }
@@ -524,7 +760,7 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
 
     for (final row in rows) {
       final s = row.readTable(loggedSets);
-      final e1rm = _calculateE1rm(s.weightKg, s.reps);
+      final e1rm = WorkoutMetrics.calculateE1rm(s.weightKg, s.reps);
       final current = acc[s.exerciseId];
       if (current == null) {
         acc[s.exerciseId] = (
@@ -559,12 +795,6 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
   Future<ExercisePr?> getExercisePr(String exerciseId) async {
     final map = await getAllTimePrs(exerciseIds: <String>[exerciseId]);
     return map[exerciseId];
-  }
-
-  static double _calculateE1rm(double weightKg, int reps) {
-    if (weightKg <= 0 || reps <= 0) return 0.0;
-    if (reps == 1) return weightKg;
-    return weightKg * (1.0 + (reps / 30.0));
   }
 
   Future<HydratedWorkoutSession> _hydrateSession(WorkoutSession session) async {
