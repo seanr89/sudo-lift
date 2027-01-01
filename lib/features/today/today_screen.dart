@@ -7,6 +7,7 @@ import '../../core/database/daos/workout_dao.dart';
 import '../../core/domain/models/enums.dart';
 import '../../core/domain/unit_converter.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/router/app_router.dart';
 import 'today_providers.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
@@ -86,11 +87,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
             onQuickLog: widget.onQuickLog ?? () => context.go('/calories'),
           ),
           const SizedBox(height: 20),
-          Text(
-            'Recent Workouts',
-            style: Theme.of(context).textTheme.titleMedium,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text(
+                'Recent Workouts',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              TextButton(
+                key: const Key('today_view_all_history_button'),
+                onPressed: () => context.push(AppRoutes.history),
+                child: const Text('View All'),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           _RecentWorkoutsSection(
             recentSessionsAsync: recentSessionsAsync,
             unitSystem: unitSystem,

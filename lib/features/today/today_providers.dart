@@ -8,6 +8,7 @@ import '../../core/domain/models/enums.dart';
 import '../../core/domain/models/exercise_item.dart';
 import '../../core/domain/models/generated_plan.dart';
 import '../../core/domain/models/nutrition_targets.dart';
+import '../../core/domain/workout_metrics.dart';
 import '../../core/providers/core_providers.dart';
 import '../nutrition/calorie_calculator.dart';
 import '../plan/plan_providers.dart';
@@ -453,12 +454,6 @@ final sessionDetailProvider = StreamProvider.family<SessionDetailData?, int>(
 
 const double _kPrEpsilon = 1e-4;
 
-double _calculateE1rm(double weightKg, int reps) {
-  if (weightKg <= 0 || reps <= 0) return 0.0;
-  if (reps == 1) return weightKg;
-  return weightKg * (1.0 + (reps / 30.0));
-}
-
 ({bool isPr, String? label}) _evaluatePr({
   required ExerciseItem exercise,
   required List<LoggedSet> completedSets,
@@ -482,7 +477,7 @@ double _calculateE1rm(double weightKg, int reps) {
   final hitE1rmPr = allTimePr.bestE1rmKg > 0 &&
       completedSets.any(
         (LoggedSet s) =>
-            _calculateE1rm(s.weightKg, s.reps) >=
+            WorkoutMetrics.calculateE1rm(s.weightKg, s.reps) >=
             allTimePr.bestE1rmKg - _kPrEpsilon,
       );
 

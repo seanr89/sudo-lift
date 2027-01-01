@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/daos/plan_dao.dart';
 import '../../core/domain/models/enums.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/router/app_router.dart';
 import 'exercise_swap_sheet.dart';
 import 'plan_providers.dart';
 
@@ -433,31 +435,39 @@ class _PlanExerciseRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  ex.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+            child: InkWell(
+              key: Key('plan_exercise_progress_${ex.id}'),
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => context.push(AppRoutes.exerciseProgress(ex.id)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      ex.name,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${pe.targetSets} sets · ${pe.repMin}–${pe.repMax} reps · '
+                      'Rest ${_formatRest(pe.restSeconds)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${pe.movementPattern.label} · ${ex.primaryMuscle}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  '${pe.targetSets} sets · ${pe.repMin}–${pe.repMax} reps · '
-                  'Rest ${_formatRest(pe.restSeconds)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${pe.movementPattern.label} · ${ex.primaryMuscle}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
