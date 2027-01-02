@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 
-const int kBackupVersion = 1;
+const int kBackupVersion = 2;
 const String kBackupAppName = 'sudo_lift';
 
 const ListEquality<BackupWeightLog> _weightLogEq =
@@ -18,6 +18,8 @@ const ListEquality<BackupLoggedSet> _loggedSetEq =
     ListEquality<BackupLoggedSet>();
 const ListEquality<BackupCalorieEntry> _calorieEntryEq =
     ListEquality<BackupCalorieEntry>();
+const ListEquality<BackupSetupRun> _setupRunEq =
+    ListEquality<BackupSetupRun>();
 const ListEquality<String> _stringListEq = ListEquality<String>();
 const Object _unset = Object();
 
@@ -683,6 +685,116 @@ final class BackupCalorieEntry {
       Object.hash(id, dateIso, label, calories, proteinG, createdAt);
 }
 
+final class BackupSetupRun {
+  const BackupSetupRun({
+    required this.id,
+    required this.source,
+    this.planId,
+    required this.planName,
+    required this.splitType,
+    required this.environment,
+    required this.daysPerWeek,
+    required this.goal,
+    required this.activityLevel,
+    required this.weightKg,
+    required this.targetCalories,
+    required this.proteinG,
+    required this.equipmentJson,
+    required this.createdAt,
+  });
+
+  factory BackupSetupRun.fromJson(Map<String, dynamic> json) {
+    return BackupSetupRun(
+      id: _requireInt(json, 'id'),
+      source: _requireString(json, 'source'),
+      planId: _optionalInt(json, 'plan_id'),
+      planName: _requireString(json, 'plan_name'),
+      splitType: _requireString(json, 'split_type'),
+      environment: _requireString(json, 'environment'),
+      daysPerWeek: _requireInt(json, 'days_per_week'),
+      goal: _requireString(json, 'goal'),
+      activityLevel: _requireString(json, 'activity_level'),
+      weightKg: _requireDouble(json, 'weight_kg'),
+      targetCalories: _requireInt(json, 'target_calories'),
+      proteinG: _requireInt(json, 'protein_g'),
+      equipmentJson: _requireString(json, 'equipment_json'),
+      createdAt: _requireInt(json, 'created_at'),
+    );
+  }
+
+  final int id;
+  final String source;
+  final int? planId;
+  final String planName;
+  final String splitType;
+  final String environment;
+  final int daysPerWeek;
+  final String goal;
+  final String activityLevel;
+  final double weightKg;
+  final int targetCalories;
+  final int proteinG;
+  final String equipmentJson;
+  final int createdAt;
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'source': source,
+      'plan_id': planId,
+      'plan_name': planName,
+      'split_type': splitType,
+      'environment': environment,
+      'days_per_week': daysPerWeek,
+      'goal': goal,
+      'activity_level': activityLevel,
+      'weight_kg': weightKg,
+      'target_calories': targetCalories,
+      'protein_g': proteinG,
+      'equipment_json': equipmentJson,
+      'created_at': createdAt,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is BackupSetupRun &&
+        other.id == id &&
+        other.source == source &&
+        other.planId == planId &&
+        other.planName == planName &&
+        other.splitType == splitType &&
+        other.environment == environment &&
+        other.daysPerWeek == daysPerWeek &&
+        other.goal == goal &&
+        other.activityLevel == activityLevel &&
+        other.weightKg == weightKg &&
+        other.targetCalories == targetCalories &&
+        other.proteinG == proteinG &&
+        other.equipmentJson == equipmentJson &&
+        other.createdAt == createdAt;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        source,
+        planId,
+        planName,
+        splitType,
+        environment,
+        daysPerWeek,
+        goal,
+        activityLevel,
+        weightKg,
+        targetCalories,
+        proteinG,
+        equipmentJson,
+        createdAt,
+      );
+}
+
 final class BackupData {
   const BackupData({
     this.userProfile,
@@ -694,6 +806,7 @@ final class BackupData {
     required this.sessionExercises,
     required this.loggedSets,
     required this.calorieEntries,
+    this.setupRuns = const <BackupSetupRun>[],
   });
 
   factory BackupData.fromJson(Map<String, dynamic> json) {
@@ -723,6 +836,9 @@ final class BackupData {
       loggedSets: _parseList(json, 'logged_sets', BackupLoggedSet.fromJson),
       calorieEntries:
           _parseList(json, 'calorie_entries', BackupCalorieEntry.fromJson),
+      setupRuns: json.containsKey('setup_runs') && json['setup_runs'] != null
+          ? _parseList(json, 'setup_runs', BackupSetupRun.fromJson)
+          : const <BackupSetupRun>[],
     );
   }
 
@@ -735,6 +851,7 @@ final class BackupData {
   final List<BackupSessionExercise> sessionExercises;
   final List<BackupLoggedSet> loggedSets;
   final List<BackupCalorieEntry> calorieEntries;
+  final List<BackupSetupRun> setupRuns;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -747,6 +864,7 @@ final class BackupData {
       'session_exercises': sessionExercises.map((e) => e.toJson()).toList(),
       'logged_sets': loggedSets.map((e) => e.toJson()).toList(),
       'calorie_entries': calorieEntries.map((e) => e.toJson()).toList(),
+      'setup_runs': setupRuns.map((e) => e.toJson()).toList(),
     };
   }
 
@@ -760,6 +878,7 @@ final class BackupData {
     List<BackupSessionExercise>? sessionExercises,
     List<BackupLoggedSet>? loggedSets,
     List<BackupCalorieEntry>? calorieEntries,
+    List<BackupSetupRun>? setupRuns,
   }) {
     return BackupData(
       userProfile: identical(userProfile, _unset)
@@ -773,6 +892,7 @@ final class BackupData {
       sessionExercises: sessionExercises ?? this.sessionExercises,
       loggedSets: loggedSets ?? this.loggedSets,
       calorieEntries: calorieEntries ?? this.calorieEntries,
+      setupRuns: setupRuns ?? this.setupRuns,
     );
   }
 
@@ -788,7 +908,8 @@ final class BackupData {
         _sessionEq.equals(other.workoutSessions, workoutSessions) &&
         _sessionExerciseEq.equals(other.sessionExercises, sessionExercises) &&
         _loggedSetEq.equals(other.loggedSets, loggedSets) &&
-        _calorieEntryEq.equals(other.calorieEntries, calorieEntries);
+        _calorieEntryEq.equals(other.calorieEntries, calorieEntries) &&
+        _setupRunEq.equals(other.setupRuns, setupRuns);
   }
 
   @override
@@ -802,6 +923,7 @@ final class BackupData {
         _sessionExerciseEq.hash(sessionExercises),
         _loggedSetEq.hash(loggedSets),
         _calorieEntryEq.hash(calorieEntries),
+        _setupRunEq.hash(setupRuns),
       );
 }
 
@@ -870,6 +992,7 @@ final class BackupSummary {
     required this.workoutSessionCount,
     required this.calorieEntryCount,
     required this.weightLogCount,
+    this.setupRunCount = 0,
     required this.hasProfile,
     this.profileWeightKg,
     this.profileGoal,
@@ -882,6 +1005,7 @@ final class BackupSummary {
       workoutSessionCount: payload.data.workoutSessions.length,
       calorieEntryCount: payload.data.calorieEntries.length,
       weightLogCount: payload.data.weightLogs.length,
+      setupRunCount: payload.data.setupRuns.length,
       hasProfile: profile != null,
       profileWeightKg: profile?.weightKg,
       profileGoal: profile?.goal,
@@ -892,6 +1016,7 @@ final class BackupSummary {
   final int workoutSessionCount;
   final int calorieEntryCount;
   final int weightLogCount;
+  final int setupRunCount;
   final bool hasProfile;
   final double? profileWeightKg;
   final String? profileGoal;
@@ -904,6 +1029,7 @@ final class BackupSummary {
         other.workoutSessionCount == workoutSessionCount &&
         other.calorieEntryCount == calorieEntryCount &&
         other.weightLogCount == weightLogCount &&
+        other.setupRunCount == setupRunCount &&
         other.hasProfile == hasProfile &&
         other.profileWeightKg == profileWeightKg &&
         other.profileGoal == profileGoal;
@@ -915,6 +1041,7 @@ final class BackupSummary {
         workoutSessionCount,
         calorieEntryCount,
         weightLogCount,
+        setupRunCount,
         hasProfile,
         profileWeightKg,
         profileGoal,

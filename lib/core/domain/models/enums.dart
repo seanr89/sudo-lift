@@ -224,6 +224,27 @@ enum EquipmentTag {
   }
 }
 
+enum SetupRunSource {
+  onboarding('onboarding', 'Initial Setup'),
+  rerunSetup('rerun_setup', 'Setup Re-run'),
+  planRegenerated('plan_regenerated', 'Plan Regenerated'),
+  environmentSwitch('environment_switch', 'Environment Switch'),
+  reactivated('reactivated', 'Plan Reactivated'),
+  demoSeed('demo_seed', 'Demo Seed');
+
+  const SetupRunSource(this.dbValue, this.label);
+
+  final String dbValue;
+  final String label;
+
+  static SetupRunSource fromDbValue(String value) {
+    for (final entry in values) {
+      if (entry.dbValue == value) return entry;
+    }
+    throw FormatException('Unknown SetupRunSource: "$value"', value);
+  }
+}
+
 /// Default equipment checklist for a commercial gym profile (Section 5.3).
 const List<EquipmentTag> kDefaultGymEquipment = <EquipmentTag>[
   EquipmentTag.barbell,

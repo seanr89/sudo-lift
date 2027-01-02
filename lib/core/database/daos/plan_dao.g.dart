@@ -8,6 +8,7 @@ mixin _$PlanDaoMixin on DatabaseAccessor<AppDatabase> {
   $PlanDaysTable get planDays => attachedDatabase.planDays;
   $ExercisesTable get exercises => attachedDatabase.exercises;
   $PlanExercisesTable get planExercises => attachedDatabase.planExercises;
+  $SetupRunsTable get setupRuns => attachedDatabase.setupRuns;
   PlanDaoManager get managers => PlanDaoManager(this);
 }
 
@@ -22,4 +23,6 @@ class PlanDaoManager {
       $$ExercisesTableTableManager(_db.attachedDatabase, _db.exercises);
   $$PlanExercisesTableTableManager get planExercises =>
       $$PlanExercisesTableTableManager(_db.attachedDatabase, _db.planExercises);
+  $$SetupRunsTableTableManager get setupRuns =>
+      $$SetupRunsTableTableManager(_db.attachedDatabase, _db.setupRuns);
 }

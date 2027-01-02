@@ -108,6 +108,7 @@ final class BackupCodec {
       errors,
     );
     _validateCalorieEntries(payload.data.calorieEntries, errors);
+    _validateSetupRuns(payload.data.setupRuns, planIds, errors);
 
     if (errors.isNotEmpty) {
       return BackupValidationResult.invalid(List<String>.unmodifiable(errors));
@@ -506,6 +507,82 @@ final class BackupCodec {
           'got ${entry.proteinG}.',
         );
       }
+    }
+  }
+
+  static void _validateSetupRuns(
+    List<BackupSetupRun> runs,
+    Set<int> planIds,
+    List<String> errors,
+  ) {
+    final ids = <int>{};
+    for (final run in runs) {
+      if (!ids.add(run.id)) {
+        errors.add('Duplicate setup_runs.id: ${run.id}.');
+      }
+      _checkEnum(
+        'setup_runs[${run.id}].source',
+        run.source,
+        SetupRunSource.fromDbValue,
+        errors,
+      );
+      _checkEnum(
+        'setup_runs[${run.id}].split_type',
+        run.splitType,
+        SplitType.fromDbValue,
+        errors,
+      );
+      _checkEnum(
+        'setup_runs[${run.id}].environment',
+        run.environment,
+        TrainingEnvironment.fromDbValue,
+        errors,
+      );
+      _checkEnum(
+        'setup_runs[${run.id}].goal',
+        run.goal,
+        FitnessGoal.fromDbValue,
+        errors,
+      );
+      _checkEnum(
+        'setup_runs[${run.id}].activity_level',
+        run.activityLevel,
+        ActivityLevel.fromDbValue,
+        errors,
+      );
+      if (run.planId != null && !planIds.contains(run.planId)) {
+        errors.add(
+          'setup_runs[${run.id}].plan_id ${run.planId} references missing '
+          'workout_plans row.',
+        );
+      }
+      if (run.daysPerWeek < 2 || run.daysPerWeek > 6) {
+        errors.add(
+          'setup_runs[${run.id}].days_per_week must be in 2..6, '
+          'got ${run.daysPerWeek}.',
+        );
+      }
+      if (!run.weightKg.isFinite || run.weightKg <= 0) {
+        errors.add(
+          'setup_runs[${run.id}].weight_kg must be > 0, got ${run.weightKg}.',
+        );
+      }
+      if (run.targetCalories < 0) {
+        errors.add(
+          'setup_runs[${run.id}].target_calories must be >= 0, '
+          'got ${run.targetCalories}.',
+        );
+      }
+      if (run.proteinG < 0) {
+        errors.add(
+          'setup_runs[${run.id}].protein_g must be >= 0, got ${run.proteinG}.',
+        );
+      }
+      _checkEquipmentListJson(
+        'setup_runs[${run.id}].equipment_json',
+        run.equipmentJson,
+        errors,
+      );
     }
   }
 

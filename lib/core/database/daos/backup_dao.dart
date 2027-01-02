@@ -18,6 +18,7 @@ part 'backup_dao.g.dart';
     SessionExercises,
     LoggedSets,
     CalorieEntries,
+    SetupRuns,
   ],
 )
 class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
@@ -82,6 +83,12 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
       final calorieRows = await (select(calorieEntries)
             ..orderBy(<OrderingTerm Function($CalorieEntriesTable)>[
               ($CalorieEntriesTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final setupRunRows = await (select(setupRuns)
+            ..orderBy(<OrderingTerm Function($SetupRunsTable)>[
+              ($SetupRunsTable t) => OrderingTerm.asc(t.id),
             ]))
           .get();
 
@@ -212,6 +219,26 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
                   label: r.label,
                   calories: r.calories,
                   proteinG: r.proteinG,
+                  createdAt: r.createdAt.millisecondsSinceEpoch,
+                ),
+              )
+              .toList(growable: false),
+          setupRuns: setupRunRows
+              .map(
+                (SetupRun r) => BackupSetupRun(
+                  id: r.id,
+                  source: r.source.dbValue,
+                  planId: r.planId,
+                  planName: r.planName,
+                  splitType: r.splitType.dbValue,
+                  environment: r.environment.dbValue,
+                  daysPerWeek: r.daysPerWeek,
+                  goal: r.goal.dbValue,
+                  activityLevel: r.activityLevel.dbValue,
+                  weightKg: r.weightKg,
+                  targetCalories: r.targetCalories,
+                  proteinG: r.proteinG,
+                  equipmentJson: r.equipmentJson,
                   createdAt: r.createdAt.millisecondsSinceEpoch,
                 ),
               )
@@ -431,11 +458,66 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
                 .toList(growable: false),
           );
         }
+
+        if (data.setupRuns.isNotEmpty) {
+          b.insertAll(
+            setupRuns,
+            data.setupRuns
+                .map(
+                  (BackupSetupRun r) => SetupRunsCompanion.insert(
+                    id: Value<int>(r.id),
+                    source: SetupRunSource.fromDbValue(r.source),
+                    planId: Value<int?>(r.planId),
+                    planName: r.planName,
+                    splitType: SplitType.fromDbValue(r.splitType),
+                    environment: TrainingEnvironment.fromDbValue(r.environment),
+                    daysPerWeek: r.daysPerWeek,
+                    goal: FitnessGoal.fromDbValue(r.goal),
+                    activityLevel: ActivityLevel.fromDbValue(r.activityLevel),
+                    weightKg: r.weightKg,
+                    targetCalories: r.targetCalories,
+                    proteinG: r.proteinG,
+                    equipmentJson: r.equipmentJson,
+                    createdAt: DateTime.fromMillisecondsSinceEpoch(r.createdAt),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
       });
     });
   }
 
-  /// Wipes all 9 user tables in FK-safe order inside one transaction, leaving
+  /// Selectively clears user data categories in FK-safe order inside a single
+  /// transaction. Preserves the active `user_profiles` row and `exercises`.
+  Future<void> clearSelectedData({
+    bool workouts = false,
+    bool nutrition = false,
+    bool weights = false,
+    bool setupHistory = false,
+  }) {
+    return transaction(() async {
+      if (workouts) {
+        await delete(loggedSets).go();
+        await delete(sessionExercises).go();
+        await delete(workoutSessions).go();
+      }
+      if (nutrition) {
+        await delete(calorieEntries).go();
+      }
+      if (weights) {
+        await delete(weightLogs).go();
+      }
+      if (setupHistory) {
+        await delete(setupRuns).go();
+        await (delete(workoutPlans)
+              ..where(($WorkoutPlansTable t) => t.isActive.equals(false)))
+            .go();
+      }
+    });
+  }
+
+  /// Wipes all 10 user tables in FK-safe order inside one transaction, leaving
   /// the static `exercises` catalog intact.
   Future<void> resetAllUserData() {
     return transaction(_deleteAllUserTables);
@@ -445,6 +527,7 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
     await delete(loggedSets).go();
     await delete(sessionExercises).go();
     await delete(workoutSessions).go();
+    await delete(setupRuns).go();
     await delete(planExercises).go();
     await delete(planDays).go();
     await delete(workoutPlans).go();

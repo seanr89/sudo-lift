@@ -5477,6 +5477,820 @@ class CalorieEntriesCompanion extends UpdateCompanion<CalorieEntry> {
   }
 }
 
+class $SetupRunsTable extends SetupRuns
+    with TableInfo<$SetupRunsTable, SetupRun> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SetupRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SetupRunSource, String> source =
+      GeneratedColumn<String>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SetupRunSource>($SetupRunsTable.$convertersource);
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
+  @override
+  late final GeneratedColumn<int> planId = GeneratedColumn<int>(
+    'plan_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES workout_plans (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _planNameMeta = const VerificationMeta(
+    'planName',
+  );
+  @override
+  late final GeneratedColumn<String> planName = GeneratedColumn<String>(
+    'plan_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SplitType, String> splitType =
+      GeneratedColumn<String>(
+        'split_type',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SplitType>($SetupRunsTable.$convertersplitType);
+  @override
+  late final GeneratedColumnWithTypeConverter<TrainingEnvironment, String>
+  environment = GeneratedColumn<String>(
+    'environment',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<TrainingEnvironment>($SetupRunsTable.$converterenvironment);
+  static const VerificationMeta _daysPerWeekMeta = const VerificationMeta(
+    'daysPerWeek',
+  );
+  @override
+  late final GeneratedColumn<int> daysPerWeek = GeneratedColumn<int>(
+    'days_per_week',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FitnessGoal, String> goal =
+      GeneratedColumn<String>(
+        'goal',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<FitnessGoal>($SetupRunsTable.$convertergoal);
+  @override
+  late final GeneratedColumnWithTypeConverter<ActivityLevel, String>
+  activityLevel = GeneratedColumn<String>(
+    'activity_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<ActivityLevel>($SetupRunsTable.$converteractivityLevel);
+  static const VerificationMeta _weightKgMeta = const VerificationMeta(
+    'weightKg',
+  );
+  @override
+  late final GeneratedColumn<double> weightKg = GeneratedColumn<double>(
+    'weight_kg',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetCaloriesMeta = const VerificationMeta(
+    'targetCalories',
+  );
+  @override
+  late final GeneratedColumn<int> targetCalories = GeneratedColumn<int>(
+    'target_calories',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proteinGMeta = const VerificationMeta(
+    'proteinG',
+  );
+  @override
+  late final GeneratedColumn<int> proteinG = GeneratedColumn<int>(
+    'protein_g',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _equipmentJsonMeta = const VerificationMeta(
+    'equipmentJson',
+  );
+  @override
+  late final GeneratedColumn<String> equipmentJson = GeneratedColumn<String>(
+    'equipment_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt =
+      GeneratedColumn<int>(
+        'created_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SetupRunsTable.$convertercreatedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    source,
+    planId,
+    planName,
+    splitType,
+    environment,
+    daysPerWeek,
+    goal,
+    activityLevel,
+    weightKg,
+    targetCalories,
+    proteinG,
+    equipmentJson,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'setup_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SetupRun> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('plan_id')) {
+      context.handle(
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
+      );
+    }
+    if (data.containsKey('plan_name')) {
+      context.handle(
+        _planNameMeta,
+        planName.isAcceptableOrUnknown(data['plan_name']!, _planNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_planNameMeta);
+    }
+    if (data.containsKey('days_per_week')) {
+      context.handle(
+        _daysPerWeekMeta,
+        daysPerWeek.isAcceptableOrUnknown(
+          data['days_per_week']!,
+          _daysPerWeekMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_daysPerWeekMeta);
+    }
+    if (data.containsKey('weight_kg')) {
+      context.handle(
+        _weightKgMeta,
+        weightKg.isAcceptableOrUnknown(data['weight_kg']!, _weightKgMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weightKgMeta);
+    }
+    if (data.containsKey('target_calories')) {
+      context.handle(
+        _targetCaloriesMeta,
+        targetCalories.isAcceptableOrUnknown(
+          data['target_calories']!,
+          _targetCaloriesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetCaloriesMeta);
+    }
+    if (data.containsKey('protein_g')) {
+      context.handle(
+        _proteinGMeta,
+        proteinG.isAcceptableOrUnknown(data['protein_g']!, _proteinGMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_proteinGMeta);
+    }
+    if (data.containsKey('equipment_json')) {
+      context.handle(
+        _equipmentJsonMeta,
+        equipmentJson.isAcceptableOrUnknown(
+          data['equipment_json']!,
+          _equipmentJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_equipmentJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SetupRun map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SetupRun(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      source: $SetupRunsTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+      planId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}plan_id'],
+      ),
+      planName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan_name'],
+      )!,
+      splitType: $SetupRunsTable.$convertersplitType.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}split_type'],
+        )!,
+      ),
+      environment: $SetupRunsTable.$converterenvironment.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}environment'],
+        )!,
+      ),
+      daysPerWeek: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}days_per_week'],
+      )!,
+      goal: $SetupRunsTable.$convertergoal.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}goal'],
+        )!,
+      ),
+      activityLevel: $SetupRunsTable.$converteractivityLevel.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}activity_level'],
+        )!,
+      ),
+      weightKg: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}weight_kg'],
+      )!,
+      targetCalories: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_calories'],
+      )!,
+      proteinG: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}protein_g'],
+      )!,
+      equipmentJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}equipment_json'],
+      )!,
+      createdAt: $SetupRunsTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}created_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $SetupRunsTable createAlias(String alias) {
+    return $SetupRunsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<SetupRunSource, String> $convertersource =
+      const SetupRunSourceConverter();
+  static TypeConverter<SplitType, String> $convertersplitType =
+      const SplitTypeConverter();
+  static TypeConverter<TrainingEnvironment, String> $converterenvironment =
+      const TrainingEnvironmentConverter();
+  static TypeConverter<FitnessGoal, String> $convertergoal =
+      const FitnessGoalConverter();
+  static TypeConverter<ActivityLevel, String> $converteractivityLevel =
+      const ActivityLevelConverter();
+  static TypeConverter<DateTime, int> $convertercreatedAt =
+      const EpochMillisConverter();
+}
+
+class SetupRun extends DataClass implements Insertable<SetupRun> {
+  final int id;
+  final SetupRunSource source;
+  final int? planId;
+  final String planName;
+  final SplitType splitType;
+  final TrainingEnvironment environment;
+  final int daysPerWeek;
+  final FitnessGoal goal;
+  final ActivityLevel activityLevel;
+  final double weightKg;
+  final int targetCalories;
+  final int proteinG;
+  final String equipmentJson;
+  final DateTime createdAt;
+  const SetupRun({
+    required this.id,
+    required this.source,
+    this.planId,
+    required this.planName,
+    required this.splitType,
+    required this.environment,
+    required this.daysPerWeek,
+    required this.goal,
+    required this.activityLevel,
+    required this.weightKg,
+    required this.targetCalories,
+    required this.proteinG,
+    required this.equipmentJson,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['source'] = Variable<String>(
+        $SetupRunsTable.$convertersource.toSql(source),
+      );
+    }
+    if (!nullToAbsent || planId != null) {
+      map['plan_id'] = Variable<int>(planId);
+    }
+    map['plan_name'] = Variable<String>(planName);
+    {
+      map['split_type'] = Variable<String>(
+        $SetupRunsTable.$convertersplitType.toSql(splitType),
+      );
+    }
+    {
+      map['environment'] = Variable<String>(
+        $SetupRunsTable.$converterenvironment.toSql(environment),
+      );
+    }
+    map['days_per_week'] = Variable<int>(daysPerWeek);
+    {
+      map['goal'] = Variable<String>(
+        $SetupRunsTable.$convertergoal.toSql(goal),
+      );
+    }
+    {
+      map['activity_level'] = Variable<String>(
+        $SetupRunsTable.$converteractivityLevel.toSql(activityLevel),
+      );
+    }
+    map['weight_kg'] = Variable<double>(weightKg);
+    map['target_calories'] = Variable<int>(targetCalories);
+    map['protein_g'] = Variable<int>(proteinG);
+    map['equipment_json'] = Variable<String>(equipmentJson);
+    {
+      map['created_at'] = Variable<int>(
+        $SetupRunsTable.$convertercreatedAt.toSql(createdAt),
+      );
+    }
+    return map;
+  }
+
+  SetupRunsCompanion toCompanion(bool nullToAbsent) {
+    return SetupRunsCompanion(
+      id: Value(id),
+      source: Value(source),
+      planId: planId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(planId),
+      planName: Value(planName),
+      splitType: Value(splitType),
+      environment: Value(environment),
+      daysPerWeek: Value(daysPerWeek),
+      goal: Value(goal),
+      activityLevel: Value(activityLevel),
+      weightKg: Value(weightKg),
+      targetCalories: Value(targetCalories),
+      proteinG: Value(proteinG),
+      equipmentJson: Value(equipmentJson),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SetupRun.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SetupRun(
+      id: serializer.fromJson<int>(json['id']),
+      source: serializer.fromJson<SetupRunSource>(json['source']),
+      planId: serializer.fromJson<int?>(json['planId']),
+      planName: serializer.fromJson<String>(json['planName']),
+      splitType: serializer.fromJson<SplitType>(json['splitType']),
+      environment: serializer.fromJson<TrainingEnvironment>(
+        json['environment'],
+      ),
+      daysPerWeek: serializer.fromJson<int>(json['daysPerWeek']),
+      goal: serializer.fromJson<FitnessGoal>(json['goal']),
+      activityLevel: serializer.fromJson<ActivityLevel>(json['activityLevel']),
+      weightKg: serializer.fromJson<double>(json['weightKg']),
+      targetCalories: serializer.fromJson<int>(json['targetCalories']),
+      proteinG: serializer.fromJson<int>(json['proteinG']),
+      equipmentJson: serializer.fromJson<String>(json['equipmentJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'source': serializer.toJson<SetupRunSource>(source),
+      'planId': serializer.toJson<int?>(planId),
+      'planName': serializer.toJson<String>(planName),
+      'splitType': serializer.toJson<SplitType>(splitType),
+      'environment': serializer.toJson<TrainingEnvironment>(environment),
+      'daysPerWeek': serializer.toJson<int>(daysPerWeek),
+      'goal': serializer.toJson<FitnessGoal>(goal),
+      'activityLevel': serializer.toJson<ActivityLevel>(activityLevel),
+      'weightKg': serializer.toJson<double>(weightKg),
+      'targetCalories': serializer.toJson<int>(targetCalories),
+      'proteinG': serializer.toJson<int>(proteinG),
+      'equipmentJson': serializer.toJson<String>(equipmentJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SetupRun copyWith({
+    int? id,
+    SetupRunSource? source,
+    Value<int?> planId = const Value.absent(),
+    String? planName,
+    SplitType? splitType,
+    TrainingEnvironment? environment,
+    int? daysPerWeek,
+    FitnessGoal? goal,
+    ActivityLevel? activityLevel,
+    double? weightKg,
+    int? targetCalories,
+    int? proteinG,
+    String? equipmentJson,
+    DateTime? createdAt,
+  }) => SetupRun(
+    id: id ?? this.id,
+    source: source ?? this.source,
+    planId: planId.present ? planId.value : this.planId,
+    planName: planName ?? this.planName,
+    splitType: splitType ?? this.splitType,
+    environment: environment ?? this.environment,
+    daysPerWeek: daysPerWeek ?? this.daysPerWeek,
+    goal: goal ?? this.goal,
+    activityLevel: activityLevel ?? this.activityLevel,
+    weightKg: weightKg ?? this.weightKg,
+    targetCalories: targetCalories ?? this.targetCalories,
+    proteinG: proteinG ?? this.proteinG,
+    equipmentJson: equipmentJson ?? this.equipmentJson,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SetupRun copyWithCompanion(SetupRunsCompanion data) {
+    return SetupRun(
+      id: data.id.present ? data.id.value : this.id,
+      source: data.source.present ? data.source.value : this.source,
+      planId: data.planId.present ? data.planId.value : this.planId,
+      planName: data.planName.present ? data.planName.value : this.planName,
+      splitType: data.splitType.present ? data.splitType.value : this.splitType,
+      environment: data.environment.present
+          ? data.environment.value
+          : this.environment,
+      daysPerWeek: data.daysPerWeek.present
+          ? data.daysPerWeek.value
+          : this.daysPerWeek,
+      goal: data.goal.present ? data.goal.value : this.goal,
+      activityLevel: data.activityLevel.present
+          ? data.activityLevel.value
+          : this.activityLevel,
+      weightKg: data.weightKg.present ? data.weightKg.value : this.weightKg,
+      targetCalories: data.targetCalories.present
+          ? data.targetCalories.value
+          : this.targetCalories,
+      proteinG: data.proteinG.present ? data.proteinG.value : this.proteinG,
+      equipmentJson: data.equipmentJson.present
+          ? data.equipmentJson.value
+          : this.equipmentJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SetupRun(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('planId: $planId, ')
+          ..write('planName: $planName, ')
+          ..write('splitType: $splitType, ')
+          ..write('environment: $environment, ')
+          ..write('daysPerWeek: $daysPerWeek, ')
+          ..write('goal: $goal, ')
+          ..write('activityLevel: $activityLevel, ')
+          ..write('weightKg: $weightKg, ')
+          ..write('targetCalories: $targetCalories, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('equipmentJson: $equipmentJson, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    source,
+    planId,
+    planName,
+    splitType,
+    environment,
+    daysPerWeek,
+    goal,
+    activityLevel,
+    weightKg,
+    targetCalories,
+    proteinG,
+    equipmentJson,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SetupRun &&
+          other.id == this.id &&
+          other.source == this.source &&
+          other.planId == this.planId &&
+          other.planName == this.planName &&
+          other.splitType == this.splitType &&
+          other.environment == this.environment &&
+          other.daysPerWeek == this.daysPerWeek &&
+          other.goal == this.goal &&
+          other.activityLevel == this.activityLevel &&
+          other.weightKg == this.weightKg &&
+          other.targetCalories == this.targetCalories &&
+          other.proteinG == this.proteinG &&
+          other.equipmentJson == this.equipmentJson &&
+          other.createdAt == this.createdAt);
+}
+
+class SetupRunsCompanion extends UpdateCompanion<SetupRun> {
+  final Value<int> id;
+  final Value<SetupRunSource> source;
+  final Value<int?> planId;
+  final Value<String> planName;
+  final Value<SplitType> splitType;
+  final Value<TrainingEnvironment> environment;
+  final Value<int> daysPerWeek;
+  final Value<FitnessGoal> goal;
+  final Value<ActivityLevel> activityLevel;
+  final Value<double> weightKg;
+  final Value<int> targetCalories;
+  final Value<int> proteinG;
+  final Value<String> equipmentJson;
+  final Value<DateTime> createdAt;
+  const SetupRunsCompanion({
+    this.id = const Value.absent(),
+    this.source = const Value.absent(),
+    this.planId = const Value.absent(),
+    this.planName = const Value.absent(),
+    this.splitType = const Value.absent(),
+    this.environment = const Value.absent(),
+    this.daysPerWeek = const Value.absent(),
+    this.goal = const Value.absent(),
+    this.activityLevel = const Value.absent(),
+    this.weightKg = const Value.absent(),
+    this.targetCalories = const Value.absent(),
+    this.proteinG = const Value.absent(),
+    this.equipmentJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SetupRunsCompanion.insert({
+    this.id = const Value.absent(),
+    required SetupRunSource source,
+    this.planId = const Value.absent(),
+    required String planName,
+    required SplitType splitType,
+    required TrainingEnvironment environment,
+    required int daysPerWeek,
+    required FitnessGoal goal,
+    required ActivityLevel activityLevel,
+    required double weightKg,
+    required int targetCalories,
+    required int proteinG,
+    required String equipmentJson,
+    required DateTime createdAt,
+  }) : source = Value(source),
+       planName = Value(planName),
+       splitType = Value(splitType),
+       environment = Value(environment),
+       daysPerWeek = Value(daysPerWeek),
+       goal = Value(goal),
+       activityLevel = Value(activityLevel),
+       weightKg = Value(weightKg),
+       targetCalories = Value(targetCalories),
+       proteinG = Value(proteinG),
+       equipmentJson = Value(equipmentJson),
+       createdAt = Value(createdAt);
+  static Insertable<SetupRun> custom({
+    Expression<int>? id,
+    Expression<String>? source,
+    Expression<int>? planId,
+    Expression<String>? planName,
+    Expression<String>? splitType,
+    Expression<String>? environment,
+    Expression<int>? daysPerWeek,
+    Expression<String>? goal,
+    Expression<String>? activityLevel,
+    Expression<double>? weightKg,
+    Expression<int>? targetCalories,
+    Expression<int>? proteinG,
+    Expression<String>? equipmentJson,
+    Expression<int>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (source != null) 'source': source,
+      if (planId != null) 'plan_id': planId,
+      if (planName != null) 'plan_name': planName,
+      if (splitType != null) 'split_type': splitType,
+      if (environment != null) 'environment': environment,
+      if (daysPerWeek != null) 'days_per_week': daysPerWeek,
+      if (goal != null) 'goal': goal,
+      if (activityLevel != null) 'activity_level': activityLevel,
+      if (weightKg != null) 'weight_kg': weightKg,
+      if (targetCalories != null) 'target_calories': targetCalories,
+      if (proteinG != null) 'protein_g': proteinG,
+      if (equipmentJson != null) 'equipment_json': equipmentJson,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SetupRunsCompanion copyWith({
+    Value<int>? id,
+    Value<SetupRunSource>? source,
+    Value<int?>? planId,
+    Value<String>? planName,
+    Value<SplitType>? splitType,
+    Value<TrainingEnvironment>? environment,
+    Value<int>? daysPerWeek,
+    Value<FitnessGoal>? goal,
+    Value<ActivityLevel>? activityLevel,
+    Value<double>? weightKg,
+    Value<int>? targetCalories,
+    Value<int>? proteinG,
+    Value<String>? equipmentJson,
+    Value<DateTime>? createdAt,
+  }) {
+    return SetupRunsCompanion(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      planId: planId ?? this.planId,
+      planName: planName ?? this.planName,
+      splitType: splitType ?? this.splitType,
+      environment: environment ?? this.environment,
+      daysPerWeek: daysPerWeek ?? this.daysPerWeek,
+      goal: goal ?? this.goal,
+      activityLevel: activityLevel ?? this.activityLevel,
+      weightKg: weightKg ?? this.weightKg,
+      targetCalories: targetCalories ?? this.targetCalories,
+      proteinG: proteinG ?? this.proteinG,
+      equipmentJson: equipmentJson ?? this.equipmentJson,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(
+        $SetupRunsTable.$convertersource.toSql(source.value),
+      );
+    }
+    if (planId.present) {
+      map['plan_id'] = Variable<int>(planId.value);
+    }
+    if (planName.present) {
+      map['plan_name'] = Variable<String>(planName.value);
+    }
+    if (splitType.present) {
+      map['split_type'] = Variable<String>(
+        $SetupRunsTable.$convertersplitType.toSql(splitType.value),
+      );
+    }
+    if (environment.present) {
+      map['environment'] = Variable<String>(
+        $SetupRunsTable.$converterenvironment.toSql(environment.value),
+      );
+    }
+    if (daysPerWeek.present) {
+      map['days_per_week'] = Variable<int>(daysPerWeek.value);
+    }
+    if (goal.present) {
+      map['goal'] = Variable<String>(
+        $SetupRunsTable.$convertergoal.toSql(goal.value),
+      );
+    }
+    if (activityLevel.present) {
+      map['activity_level'] = Variable<String>(
+        $SetupRunsTable.$converteractivityLevel.toSql(activityLevel.value),
+      );
+    }
+    if (weightKg.present) {
+      map['weight_kg'] = Variable<double>(weightKg.value);
+    }
+    if (targetCalories.present) {
+      map['target_calories'] = Variable<int>(targetCalories.value);
+    }
+    if (proteinG.present) {
+      map['protein_g'] = Variable<int>(proteinG.value);
+    }
+    if (equipmentJson.present) {
+      map['equipment_json'] = Variable<String>(equipmentJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(
+        $SetupRunsTable.$convertercreatedAt.toSql(createdAt.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SetupRunsCompanion(')
+          ..write('id: $id, ')
+          ..write('source: $source, ')
+          ..write('planId: $planId, ')
+          ..write('planName: $planName, ')
+          ..write('splitType: $splitType, ')
+          ..write('environment: $environment, ')
+          ..write('daysPerWeek: $daysPerWeek, ')
+          ..write('goal: $goal, ')
+          ..write('activityLevel: $activityLevel, ')
+          ..write('weightKg: $weightKg, ')
+          ..write('targetCalories: $targetCalories, ')
+          ..write('proteinG: $proteinG, ')
+          ..write('equipmentJson: $equipmentJson, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5494,6 +6308,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $LoggedSetsTable loggedSets = $LoggedSetsTable(this);
   late final $CalorieEntriesTable calorieEntries = $CalorieEntriesTable(this);
+  late final $SetupRunsTable setupRuns = $SetupRunsTable(this);
   late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
   late final ExerciseDao exerciseDao = ExerciseDao(this as AppDatabase);
   late final PlanDao planDao = PlanDao(this as AppDatabase);
@@ -5515,6 +6330,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     sessionExercises,
     loggedSets,
     calorieEntries,
+    setupRuns,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5566,6 +6382,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('logged_sets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'workout_plans',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('setup_runs', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -6907,6 +7730,24 @@ final class $$WorkoutPlansTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$SetupRunsTable, List<SetupRun>>
+  _setupRunsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.setupRuns,
+    aliasName: 'workout_plans__id__setup_runs__plan_id',
+  );
+
+  $$SetupRunsTableProcessedTableManager get setupRunsRefs {
+    final manager = $$SetupRunsTableTableManager(
+      $_db,
+      $_db.setupRuns,
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_setupRunsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$WorkoutPlansTableFilterComposer
@@ -7006,6 +7847,31 @@ class $$WorkoutPlansTableFilterComposer
           }) => $$WorkoutSessionsTableFilterComposer(
             $db: $db,
             $table: $db.workoutSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> setupRunsRefs(
+    Expression<bool> Function($$SetupRunsTableFilterComposer f) f,
+  ) {
+    final $$SetupRunsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.setupRuns,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SetupRunsTableFilterComposer(
+            $db: $db,
+            $table: $db.setupRuns,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7155,6 +8021,31 @@ class $$WorkoutPlansTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> setupRunsRefs<T extends Object>(
+    Expression<T> Function($$SetupRunsTableAnnotationComposer a) f,
+  ) {
+    final $$SetupRunsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.setupRuns,
+      getReferencedColumn: (t) => t.planId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SetupRunsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.setupRuns,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$WorkoutPlansTableTableManager
@@ -7170,7 +8061,11 @@ class $$WorkoutPlansTableTableManager
           $$WorkoutPlansTableUpdateCompanionBuilder,
           (WorkoutPlan, $$WorkoutPlansTableReferences),
           WorkoutPlan,
-          PrefetchHooks Function({bool planDaysRefs, bool workoutSessionsRefs})
+          PrefetchHooks Function({
+            bool planDaysRefs,
+            bool workoutSessionsRefs,
+            bool setupRunsRefs,
+          })
         > {
   $$WorkoutPlansTableTableManager(_$AppDatabase db, $WorkoutPlansTable table)
     : super(
@@ -7232,12 +8127,17 @@ class $$WorkoutPlansTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({planDaysRefs = false, workoutSessionsRefs = false}) {
+              ({
+                planDaysRefs = false,
+                workoutSessionsRefs = false,
+                setupRunsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (planDaysRefs) db.planDays,
                     if (workoutSessionsRefs) db.workoutSessions,
+                    if (setupRunsRefs) db.setupRuns,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7282,6 +8182,26 @@ class $$WorkoutPlansTableTableManager
                           referencedColumn: 'plan_id',
                           typedResults: items,
                         ),
+                      if (setupRunsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          WorkoutPlan,
+                          $WorkoutPlansTable,
+                          SetupRun,
+                          $SetupRunsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WorkoutPlansTableReferences
+                              ._setupRunsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WorkoutPlansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).setupRunsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'plan_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7302,7 +8222,11 @@ typedef $$WorkoutPlansTableProcessedTableManager =
       $$WorkoutPlansTableUpdateCompanionBuilder,
       (WorkoutPlan, $$WorkoutPlansTableReferences),
       WorkoutPlan,
-      PrefetchHooks Function({bool planDaysRefs, bool workoutSessionsRefs})
+      PrefetchHooks Function({
+        bool planDaysRefs,
+        bool workoutSessionsRefs,
+        bool setupRunsRefs,
+      })
     >;
 typedef $$PlanDaysTableCreateCompanionBuilder = PlanDaysCompanion Function({
   Value<int> id,
@@ -10343,6 +11267,506 @@ typedef $$CalorieEntriesTableProcessedTableManager =
       CalorieEntry,
       PrefetchHooks Function()
     >;
+typedef $$SetupRunsTableCreateCompanionBuilder = SetupRunsCompanion Function({
+  Value<int> id,
+  required SetupRunSource source,
+  Value<int?> planId,
+  required String planName,
+  required SplitType splitType,
+  required TrainingEnvironment environment,
+  required int daysPerWeek,
+  required FitnessGoal goal,
+  required ActivityLevel activityLevel,
+  required double weightKg,
+  required int targetCalories,
+  required int proteinG,
+  required String equipmentJson,
+  required DateTime createdAt,
+});
+typedef $$SetupRunsTableUpdateCompanionBuilder = SetupRunsCompanion Function({
+  Value<int> id,
+  Value<SetupRunSource> source,
+  Value<int?> planId,
+  Value<String> planName,
+  Value<SplitType> splitType,
+  Value<TrainingEnvironment> environment,
+  Value<int> daysPerWeek,
+  Value<FitnessGoal> goal,
+  Value<ActivityLevel> activityLevel,
+  Value<double> weightKg,
+  Value<int> targetCalories,
+  Value<int> proteinG,
+  Value<String> equipmentJson,
+  Value<DateTime> createdAt,
+});
+
+final class $$SetupRunsTableReferences
+    extends BaseReferences<_$AppDatabase, $SetupRunsTable, SetupRun> {
+  $$SetupRunsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $WorkoutPlansTable _planIdTable(_$AppDatabase db) =>
+      db.workoutPlans.createAlias('setup_runs__plan_id__workout_plans__id');
+
+  $$WorkoutPlansTableProcessedTableManager? get planId {
+    final $_column = $_itemColumn<int>('plan_id');
+    if ($_column == null) return null;
+    final manager = $$WorkoutPlansTableTableManager(
+      $_db,
+      $_db.workoutPlans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SetupRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $SetupRunsTable> {
+  $$SetupRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SetupRunSource, SetupRunSource, String>
+  get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get planName => $composableBuilder(
+    column: $table.planName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SplitType, SplitType, String> get splitType =>
+      $composableBuilder(
+        column: $table.splitType,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<
+    TrainingEnvironment,
+    TrainingEnvironment,
+    String
+  >
+  get environment => $composableBuilder(
+    column: $table.environment,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get daysPerWeek => $composableBuilder(
+    column: $table.daysPerWeek,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FitnessGoal, FitnessGoal, String> get goal =>
+      $composableBuilder(
+        column: $table.goal,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<ActivityLevel, ActivityLevel, String>
+  get activityLevel => $composableBuilder(
+    column: $table.activityLevel,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<double> get weightKg => $composableBuilder(
+    column: $table.weightKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetCalories => $composableBuilder(
+    column: $table.targetCalories,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get equipmentJson => $composableBuilder(
+    column: $table.equipmentJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(
+        column: $table.createdAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$WorkoutPlansTableFilterComposer get planId {
+    final $$WorkoutPlansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.workoutPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkoutPlansTableFilterComposer(
+            $db: $db,
+            $table: $db.workoutPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SetupRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SetupRunsTable> {
+  $$SetupRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get planName => $composableBuilder(
+    column: $table.planName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get splitType => $composableBuilder(
+    column: $table.splitType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get environment => $composableBuilder(
+    column: $table.environment,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get daysPerWeek => $composableBuilder(
+    column: $table.daysPerWeek,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get goal => $composableBuilder(
+    column: $table.goal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityLevel => $composableBuilder(
+    column: $table.activityLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get weightKg => $composableBuilder(
+    column: $table.weightKg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetCalories => $composableBuilder(
+    column: $table.targetCalories,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get proteinG => $composableBuilder(
+    column: $table.proteinG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get equipmentJson => $composableBuilder(
+    column: $table.equipmentJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$WorkoutPlansTableOrderingComposer get planId {
+    final $$WorkoutPlansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.workoutPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkoutPlansTableOrderingComposer(
+            $db: $db,
+            $table: $db.workoutPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SetupRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SetupRunsTable> {
+  $$SetupRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SetupRunSource, String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get planName =>
+      $composableBuilder(column: $table.planName, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SplitType, String> get splitType =>
+      $composableBuilder(column: $table.splitType, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TrainingEnvironment, String>
+  get environment => $composableBuilder(
+    column: $table.environment,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get daysPerWeek => $composableBuilder(
+    column: $table.daysPerWeek,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<FitnessGoal, String> get goal =>
+      $composableBuilder(column: $table.goal, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ActivityLevel, String> get activityLevel =>
+      $composableBuilder(
+        column: $table.activityLevel,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<double> get weightKg =>
+      $composableBuilder(column: $table.weightKg, builder: (column) => column);
+
+  GeneratedColumn<int> get targetCalories => $composableBuilder(
+    column: $table.targetCalories,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get proteinG =>
+      $composableBuilder(column: $table.proteinG, builder: (column) => column);
+
+  GeneratedColumn<String> get equipmentJson => $composableBuilder(
+    column: $table.equipmentJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$WorkoutPlansTableAnnotationComposer get planId {
+    final $$WorkoutPlansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.workoutPlans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WorkoutPlansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.workoutPlans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SetupRunsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SetupRunsTable,
+          SetupRun,
+          $$SetupRunsTableFilterComposer,
+          $$SetupRunsTableOrderingComposer,
+          $$SetupRunsTableAnnotationComposer,
+          $$SetupRunsTableCreateCompanionBuilder,
+          $$SetupRunsTableUpdateCompanionBuilder,
+          (SetupRun, $$SetupRunsTableReferences),
+          SetupRun,
+          PrefetchHooks Function({bool planId})
+        > {
+  $$SetupRunsTableTableManager(_$AppDatabase db, $SetupRunsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SetupRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SetupRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SetupRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<SetupRunSource> source = const Value.absent(),
+                Value<int?> planId = const Value.absent(),
+                Value<String> planName = const Value.absent(),
+                Value<SplitType> splitType = const Value.absent(),
+                Value<TrainingEnvironment> environment = const Value.absent(),
+                Value<int> daysPerWeek = const Value.absent(),
+                Value<FitnessGoal> goal = const Value.absent(),
+                Value<ActivityLevel> activityLevel = const Value.absent(),
+                Value<double> weightKg = const Value.absent(),
+                Value<int> targetCalories = const Value.absent(),
+                Value<int> proteinG = const Value.absent(),
+                Value<String> equipmentJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SetupRunsCompanion(
+                id: id,
+                source: source,
+                planId: planId,
+                planName: planName,
+                splitType: splitType,
+                environment: environment,
+                daysPerWeek: daysPerWeek,
+                goal: goal,
+                activityLevel: activityLevel,
+                weightKg: weightKg,
+                targetCalories: targetCalories,
+                proteinG: proteinG,
+                equipmentJson: equipmentJson,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required SetupRunSource source,
+                Value<int?> planId = const Value.absent(),
+                required String planName,
+                required SplitType splitType,
+                required TrainingEnvironment environment,
+                required int daysPerWeek,
+                required FitnessGoal goal,
+                required ActivityLevel activityLevel,
+                required double weightKg,
+                required int targetCalories,
+                required int proteinG,
+                required String equipmentJson,
+                required DateTime createdAt,
+              }) => SetupRunsCompanion.insert(
+                id: id,
+                source: source,
+                planId: planId,
+                planName: planName,
+                splitType: splitType,
+                environment: environment,
+                daysPerWeek: daysPerWeek,
+                goal: goal,
+                activityLevel: activityLevel,
+                weightKg: weightKg,
+                targetCalories: targetCalories,
+                proteinG: proteinG,
+                equipmentJson: equipmentJson,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SetupRunsTable, SetupRun>(table),
+                  $$SetupRunsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({planId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (planId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.planId,
+                        referencedTable: $$SetupRunsTableReferences
+                            ._planIdTable(db),
+                        referencedColumn: $$SetupRunsTableReferences
+                            ._planIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SetupRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SetupRunsTable,
+      SetupRun,
+      $$SetupRunsTableFilterComposer,
+      $$SetupRunsTableOrderingComposer,
+      $$SetupRunsTableAnnotationComposer,
+      $$SetupRunsTableCreateCompanionBuilder,
+      $$SetupRunsTableUpdateCompanionBuilder,
+      (SetupRun, $$SetupRunsTableReferences),
+      SetupRun,
+      PrefetchHooks Function({bool planId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10367,4 +11791,6 @@ class $AppDatabaseManager {
       $$LoggedSetsTableTableManager(_db, _db.loggedSets);
   $$CalorieEntriesTableTableManager get calorieEntries =>
       $$CalorieEntriesTableTableManager(_db, _db.calorieEntries);
+  $$SetupRunsTableTableManager get setupRuns =>
+      $$SetupRunsTableTableManager(_db, _db.setupRuns);
 }

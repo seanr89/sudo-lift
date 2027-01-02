@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/analytics/exercise_progress_screen.dart';
 import '../../features/analytics/workout_history_screen.dart';
+import '../../features/home/home_screen.dart';
 import '../../features/nutrition/meal_entry_sheet.dart';
 import '../../features/nutrition/nutrition_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -17,6 +18,8 @@ import '../providers/core_providers.dart';
 /// Named route paths for Sudo Lift.
 abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
+  static const String setupRerun = '/onboarding?rerun=true';
+  static const String home = '/home';
   static const String today = '/today';
   static const String history = '/today/history';
   static const String plan = '/plan';
@@ -59,11 +62,12 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
 
       final exists = profileState.value ?? false;
       final location = state.matchedLocation;
+      final isRerun = state.uri.queryParameters['rerun'] == 'true';
 
       if (!exists && location != AppRoutes.onboarding) {
         return AppRoutes.onboarding;
       }
-      if (exists && location == AppRoutes.onboarding) {
+      if (exists && location == AppRoutes.onboarding && !isRerun) {
         return AppRoutes.today;
       }
       return null;
@@ -73,7 +77,9 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
         path: AppRoutes.onboarding,
         name: 'onboarding',
         builder: (BuildContext context, GoRouterState state) =>
-            const OnboardingScreen(),
+            OnboardingScreen(
+          isRerun: state.uri.queryParameters['rerun'] == 'true',
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (
@@ -84,6 +90,16 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
           return _AppNavigationShell(navigationShell: navigationShell);
         },
         branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: AppRoutes.home,
+                name: 'home',
+                builder: (BuildContext context, GoRouterState state) =>
+                    const HomeScreen(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
@@ -228,6 +244,11 @@ class _AppNavigationShell extends StatelessWidget {
           );
         },
         destinations: const <NavigationDestination>[
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
           NavigationDestination(
             icon: Icon(Icons.today_outlined),
             selectedIcon: Icon(Icons.today),

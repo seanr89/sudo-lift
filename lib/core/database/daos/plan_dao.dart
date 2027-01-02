@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/models/enums.dart';
 import '../../domain/models/exercise_item.dart';
 import '../../domain/models/generated_plan.dart';
 import '../app_database.dart';
@@ -7,6 +8,18 @@ import '../tables.dart';
 import 'exercise_dao.dart';
 
 part 'plan_dao.g.dart';
+
+final class SetupRunWithStatus {
+  const SetupRunWithStatus({
+    required this.setupRun,
+    required this.isPlanActive,
+    required this.hasLinkedPlan,
+  });
+
+  final SetupRun setupRun;
+  final bool isPlanActive;
+  final bool hasLinkedPlan;
+}
 
 final class PlanExerciseWithDetail {
   const PlanExerciseWithDetail({
@@ -45,7 +58,7 @@ final class HydratedWorkoutPlan {
 }
 
 @DriftAccessor(
-  tables: <Type>[WorkoutPlans, PlanDays, PlanExercises, Exercises],
+  tables: <Type>[WorkoutPlans, PlanDays, PlanExercises, Exercises, SetupRuns],
 )
 class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
   PlanDao(super.db);
@@ -207,6 +220,118 @@ class PlanDao extends DatabaseAccessor<AppDatabase> with _$PlanDaoMixin {
     return (update(workoutPlans)
           ..where(($WorkoutPlansTable t) => t.id.equals(planId)))
         .write(const WorkoutPlansCompanion(isActive: Value<bool>(false)));
+  }
+
+  Future<int> deletePlan(int planId) {
+    return (delete(workoutPlans)
+          ..where(($WorkoutPlansTable t) => t.id.equals(planId)))
+        .go();
+  }
+
+  Future<int> insertSetupRun({
+    required SetupRunSource source,
+    int? planId,
+    required String planName,
+    required SplitType splitType,
+    required TrainingEnvironment environment,
+    required int daysPerWeek,
+    required FitnessGoal goal,
+    required ActivityLevel activityLevel,
+    required double weightKg,
+    required int targetCalories,
+    required int proteinG,
+    required Iterable<EquipmentTag> equipment,
+    DateTime? createdAt,
+  }) {
+    return into(setupRuns).insert(
+      SetupRunsCompanion.insert(
+        source: source,
+        planId: Value<int?>(planId),
+        planName: planName,
+        splitType: splitType,
+        environment: environment,
+        daysPerWeek: daysPerWeek,
+        goal: goal,
+        activityLevel: activityLevel,
+        weightKg: weightKg,
+        targetCalories: targetCalories,
+        proteinG: proteinG,
+        equipmentJson: encodeEquipmentTags(equipment),
+        createdAt: createdAt ?? DateTime.now(),
+      ),
+    );
+  }
+
+  Stream<List<SetupRunWithStatus>> watchSetupRuns() {
+    return customSelect(
+      'SELECT 1',
+      readsFrom: <ResultSetImplementation<Table, dynamic>>{
+        setupRuns,
+        workoutPlans,
+      },
+    ).watch().asyncMap((_) => getSetupRuns());
+  }
+
+  Future<List<SetupRunWithStatus>> getSetupRuns() async {
+    final runs = await (select(setupRuns)
+          ..orderBy(<OrderingTerm Function($SetupRunsTable)>[
+            ($SetupRunsTable t) => OrderingTerm.desc(t.createdAt),
+            ($SetupRunsTable t) => OrderingTerm.desc(t.id),
+          ]))
+        .get();
+    if (runs.isEmpty) return const <SetupRunWithStatus>[];
+
+    final plans = await getAllPlans();
+    final plansById = <int, WorkoutPlan>{
+      for (final plan in plans) plan.id: plan,
+    };
+
+    return runs.map((SetupRun run) {
+      final linked = run.planId == null ? null : plansById[run.planId!];
+      return SetupRunWithStatus(
+        setupRun: run,
+        isPlanActive: linked?.isActive ?? false,
+        hasLinkedPlan: linked != null,
+      );
+    }).toList(growable: false);
+  }
+
+  Future<int> deleteSetupRun(int id) {
+    return (delete(setupRuns)..where(($SetupRunsTable t) => t.id.equals(id)))
+        .go();
+  }
+
+  /// Clears setup run records and, optionally, archived (inactive) workout
+  /// plans. Linked workout sessions are preserved via `ON DELETE SET NULL`.
+  Future<void> clearSetupRuns({bool includeArchivedPlans = false}) {
+    return transaction(() async {
+      await delete(setupRuns).go();
+      if (includeArchivedPlans) {
+        await (delete(workoutPlans)
+              ..where(($WorkoutPlansTable t) => t.isActive.equals(false)))
+            .go();
+      }
+    });
+  }
+
+  Future<void> clearArchivedSetupRuns({bool includeArchivedPlans = false}) {
+    return transaction(() async {
+      final runs = await getSetupRuns();
+      final archivedIds = runs
+          .where((SetupRunWithStatus r) => !r.isPlanActive)
+          .map((SetupRunWithStatus r) => r.setupRun.id)
+          .toList(growable: false);
+      if (archivedIds.isNotEmpty) {
+        await (delete(setupRuns)
+              ..where(($SetupRunsTable t) => t.id.isIn(archivedIds)))
+            .go();
+      }
+      if (includeArchivedPlans) {
+        await (delete(workoutPlans)
+              ..where(($WorkoutPlansTable t) => t.isActive.equals(false)))
+            .go();
+      }
+    });
   }
 
   Future<HydratedWorkoutPlan> _hydratePlan(WorkoutPlan plan) async {

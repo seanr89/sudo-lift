@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/models/enums.dart';
@@ -7,12 +8,17 @@ import '../../core/domain/models/exercise_item.dart';
 import '../../core/domain/models/generated_plan.dart';
 import '../../core/domain/models/nutrition_targets.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/router/app_router.dart';
 import 'onboarding_controller.dart';
 
 /// 3-step onboarding wizard collecting biometrics, goal/schedule, and
 /// equipment profile with live calorie/macro and workout split previews.
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.isRerun = false});
+
+  /// When `true`, pre-fills inputs from the active profile, records the run as
+  /// [SetupRunSource.rerunSetup], and returns to [AppRoutes.home] on finish.
+  final bool isRerun;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -36,6 +42,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _feetController = TextEditingController(text: initial.feetText);
     _inchesController = TextEditingController(text: initial.inchesText);
     _weightController = TextEditingController(text: initial.weightText);
+
+    if (widget.isRerun) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final profile = ref.read(activeProfileProvider).value;
+        if (profile != null) {
+          ref.read(onboardingControllerProvider.notifier).loadFromProfile(
+                profile,
+              );
+          final updated = ref.read(onboardingControllerProvider);
+          _setControllerText(_ageController, updated.ageText);
+          _syncUnitControllers(updated);
+        }
+      });
+    }
   }
 
   @override
@@ -71,7 +92,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       controller.nextStep();
       return;
     }
-    await controller.completeOnboarding();
+    final saved = await controller.completeOnboarding(isRerun: widget.isRerun);
+    if (saved && widget.isRerun && mounted) {
+      context.go(AppRoutes.home);
+    }
   }
 
   @override
@@ -102,7 +126,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Setup Sudo Lift'),
+        title: Text(widget.isRerun ? 'Re-run Setup' : 'Setup Sudo Lift'),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.only(right: 16),
