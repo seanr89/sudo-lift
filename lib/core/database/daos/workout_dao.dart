@@ -398,6 +398,63 @@ class WorkoutDao extends DatabaseAccessor<AppDatabase> with _$WorkoutDaoMixin {
     );
   }
 
+  Future<int> deleteSession(int sessionId) {
+    return (delete(workoutSessions)
+          ..where(($WorkoutSessionsTable t) => t.id.equals(sessionId)))
+        .go();
+  }
+
+  /// Streams all workout sessions across all statuses (`in_progress`,
+  /// `completed`, `discarded`), ordered newest first.
+  Stream<List<WorkoutSessionSummary>> watchAllSessions() {
+    return customSelect(
+      'SELECT 1',
+      readsFrom: <ResultSetImplementation<Table, dynamic>>{
+        workoutSessions,
+        loggedSets,
+      },
+    ).watch().asyncMap((_) => getAllSessions());
+  }
+
+  Future<List<WorkoutSessionSummary>> getAllSessions() async {
+    final sessions = await (select(workoutSessions)
+          ..orderBy(<OrderingTerm Function($WorkoutSessionsTable)>[
+            ($WorkoutSessionsTable t) => OrderingTerm.desc(t.startedAt),
+            ($WorkoutSessionsTable t) => OrderingTerm.desc(t.id),
+          ]))
+        .get();
+
+    if (sessions.isEmpty) return const <WorkoutSessionSummary>[];
+
+    final sessionIds = sessions.map((WorkoutSession s) => s.id).toList();
+    final sets = await (select(loggedSets)
+          ..where(($LoggedSetsTable t) => t.sessionId.isIn(sessionIds)))
+        .get();
+
+    final setsBySession = <int, List<LoggedSet>>{};
+    for (final s in sets) {
+      setsBySession.putIfAbsent(s.sessionId, () => <LoggedSet>[]).add(s);
+    }
+
+    return sessions.map((WorkoutSession session) {
+      final sessionSets = setsBySession[session.id] ?? const <LoggedSet>[];
+      var completedCount = 0;
+      var volumeKg = 0.0;
+      for (final s in sessionSets) {
+        if (s.isCompleted) {
+          completedCount++;
+          volumeKg += s.weightKg * s.reps;
+        }
+      }
+      return WorkoutSessionSummary(
+        session: session,
+        totalSets: sessionSets.length,
+        completedSets: completedCount,
+        totalVolumeKg: volumeKg,
+      );
+    }).toList(growable: false);
+  }
+
   Stream<List<WorkoutSessionSummary>> watchRecentCompletedSessions({
     int limit = 10,
   }) {

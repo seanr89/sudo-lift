@@ -15,6 +15,7 @@ mixin _$BackupDaoMixin on DatabaseAccessor<AppDatabase> {
       attachedDatabase.sessionExercises;
   $LoggedSetsTable get loggedSets => attachedDatabase.loggedSets;
   $CalorieEntriesTable get calorieEntries => attachedDatabase.calorieEntries;
+  $SetupRunsTable get setupRuns => attachedDatabase.setupRuns;
   BackupDaoManager get managers => BackupDaoManager(this);
 }
 
@@ -50,4 +51,6 @@ class BackupDaoManager {
         _db.attachedDatabase,
         _db.calorieEntries,
       );
+  $$SetupRunsTableTableManager get setupRuns =>
+      $$SetupRunsTableTableManager(_db.attachedDatabase, _db.setupRuns);
 }

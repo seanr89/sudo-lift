@@ -400,9 +400,45 @@ final class OnboardingController extends Notifier<OnboardingState> {
     }
   }
 
-  /// Persists `user_profiles`, initial `weight_logs`, and first generated
-  /// `workout_plans` atomically in a single Drift transaction.
-  Future<bool> completeOnboarding() async {
+  /// Pre-fills the wizard from an existing [profile] when re-running setup.
+  void loadFromProfile(UserProfile profile) {
+    final heightCm = profile.heightCm;
+    final weightKg = profile.weightKg;
+    final parts = UnitConverter.cmToFeetAndInches(heightCm);
+    final gymTags = decodeEquipmentTags(profile.gymEquipmentJson).toSet();
+    final homeTags = <EquipmentTag>{
+      EquipmentTag.bodyweight,
+      ...decodeEquipmentTags(profile.homeEquipmentJson),
+    };
+
+    state = OnboardingState(
+      step: 0,
+      unitSystem: profile.unitSystem,
+      ageText: profile.age.toString(),
+      sex: profile.sex,
+      heightCmText: heightCm.round().toString(),
+      feetText: parts.feet.toString(),
+      inchesText: parts.inches.toString(),
+      weightText: UnitConverter.formatWeight(
+        weightKg,
+        profile.unitSystem,
+        includeUnit: false,
+      ),
+      canonicalHeightCm: heightCm,
+      canonicalWeightKg: weightKg,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+      daysPerWeek: profile.daysPerWeek,
+      primaryEnvironment: profile.activeEnvironment,
+      gymEquipment: Set<EquipmentTag>.unmodifiable(gymTags),
+      homeEquipment: Set<EquipmentTag>.unmodifiable(homeTags),
+    );
+  }
+
+  /// Persists `user_profiles`, initial `weight_logs`, generated
+  /// `workout_plans`, and a `setup_runs` snapshot atomically in a single Drift
+  /// transaction.
+  Future<bool> completeOnboarding({bool isRerun = false}) async {
     if (state.isSaving) return false;
     if (!validateStep1()) {
       state = state.copyWith(step: 0);
@@ -439,6 +475,16 @@ final class OnboardingController extends Notifier<OnboardingState> {
       );
 
       final now = DateTime.now();
+      final existingProfile = await db.profileDao.getProfile();
+      final targets = CalorieCalculator.calculate(
+        age: age,
+        sex: state.sex,
+        heightCm: heightCm,
+        weightKg: weightKg,
+        activityLevel: state.activityLevel,
+        goal: state.goal,
+      );
+
       await db.transaction(() async {
         await db.profileDao.upsertProfile(
           UserProfilesCompanion.insert(
@@ -453,10 +499,16 @@ final class OnboardingController extends Notifier<OnboardingState> {
             gymEquipmentJson: encodeEquipmentTags(state.gymEquipment),
             homeEquipmentJson: encodeEquipmentTags(state.homeEquipment),
             unitSystem: Value<UnitSystem>(state.unitSystem),
-            themeMode: const Value<AppThemeMode>(AppThemeMode.system),
-            wakelockEnabled: const Value<bool>(true),
-            catalogVersion:
-                const Value<int>(OnboardingState.defaultCatalogVersion),
+            themeMode: Value<AppThemeMode>(
+              existingProfile?.themeMode ?? AppThemeMode.system,
+            ),
+            wakelockEnabled: Value<bool>(
+              existingProfile?.wakelockEnabled ?? true,
+            ),
+            catalogVersion: Value<int>(
+              existingProfile?.catalogVersion ??
+                  OnboardingState.defaultCatalogVersion,
+            ),
             updatedAt: now,
           ),
         );
@@ -464,12 +516,29 @@ final class OnboardingController extends Notifier<OnboardingState> {
         await db.profileDao.insertWeightLog(
           weightKg: weightKg,
           recordedAt: now,
-          note: 'Initial weight',
+          note: isRerun ? 'Setup re-run' : 'Initial weight',
         );
 
-        await db.planDao.saveGeneratedPlan(
+        final planId = await db.planDao.saveGeneratedPlan(
           plan,
           setActive: true,
+          createdAt: now,
+        );
+
+        await db.planDao.insertSetupRun(
+          source:
+              isRerun ? SetupRunSource.rerunSetup : SetupRunSource.onboarding,
+          planId: planId,
+          planName: plan.name,
+          splitType: plan.splitType,
+          environment: plan.environment,
+          daysPerWeek: plan.daysPerWeek,
+          goal: state.goal,
+          activityLevel: state.activityLevel,
+          weightKg: weightKg,
+          targetCalories: targets.targetCalories,
+          proteinG: targets.proteinG,
+          equipment: state.activeEquipment,
           createdAt: now,
         );
       });

@@ -6,6 +6,7 @@ import '../../core/database/daos/plan_dao.dart';
 import '../../core/database/tables.dart';
 import '../../core/domain/models/enums.dart';
 import '../../core/providers/core_providers.dart';
+import '../nutrition/calorie_calculator.dart';
 import 'routine_engine.dart';
 
 /// Streams the currently active [HydratedWorkoutPlan] (or `null` if none).
@@ -72,6 +73,29 @@ final class PlanActions {
       setActive: true,
     );
 
+    final targets = CalorieCalculator.calculate(
+      age: profile.age,
+      sex: profile.sex,
+      heightCm: profile.heightCm,
+      weightKg: profile.weightKg,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+    );
+    await planDao.insertSetupRun(
+      source: SetupRunSource.environmentSwitch,
+      planId: newPlanId,
+      planName: generated.name,
+      splitType: generated.splitType,
+      environment: generated.environment,
+      daysPerWeek: generated.daysPerWeek,
+      goal: profile.goal,
+      activityLevel: profile.activityLevel,
+      weightKg: profile.weightKg,
+      targetCalories: targets.targetCalories,
+      proteinG: targets.proteinG,
+      equipment: availableEquipment,
+    );
+
     await profileDao.updateProfile(
       UserProfilesCompanion(
         activeEnvironment: Value<TrainingEnvironment>(targetEnvironment),
@@ -109,7 +133,30 @@ final class PlanActions {
       catalog: catalog,
     );
 
-    return planDao.saveGeneratedPlan(generated, setActive: true);
+    final newPlanId = await planDao.saveGeneratedPlan(generated, setActive: true);
+    final targets = CalorieCalculator.calculate(
+      age: profile.age,
+      sex: profile.sex,
+      heightCm: profile.heightCm,
+      weightKg: profile.weightKg,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+    );
+    await planDao.insertSetupRun(
+      source: SetupRunSource.planRegenerated,
+      planId: newPlanId,
+      planName: generated.name,
+      splitType: generated.splitType,
+      environment: generated.environment,
+      daysPerWeek: generated.daysPerWeek,
+      goal: profile.goal,
+      activityLevel: profile.activityLevel,
+      weightKg: profile.weightKg,
+      targetCalories: targets.targetCalories,
+      proteinG: targets.proteinG,
+      equipment: availableEquipment,
+    );
+    return newPlanId;
   }
 
   /// Replaces a single exercise slot in the saved workout plan.

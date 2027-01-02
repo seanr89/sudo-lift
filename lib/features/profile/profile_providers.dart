@@ -207,7 +207,30 @@ final class ProfileController extends Notifier<ProfileControllerState> {
       catalog: catalog,
     );
 
-    return db.planDao.saveGeneratedPlan(plan, setActive: true);
+    final planId = await db.planDao.saveGeneratedPlan(plan, setActive: true);
+    final targets = CalorieCalculator.calculate(
+      age: profile.age,
+      sex: profile.sex,
+      heightCm: profile.heightCm,
+      weightKg: profile.weightKg,
+      activityLevel: profile.activityLevel,
+      goal: profile.goal,
+    );
+    await db.planDao.insertSetupRun(
+      source: SetupRunSource.planRegenerated,
+      planId: planId,
+      planName: plan.name,
+      splitType: plan.splitType,
+      environment: plan.environment,
+      daysPerWeek: plan.daysPerWeek,
+      goal: profile.goal,
+      activityLevel: profile.activityLevel,
+      weightKg: profile.weightKg,
+      targetCalories: targets.targetCalories,
+      proteinG: targets.proteinG,
+      equipment: equipment,
+    );
+    return planId;
   }
 
   /// Inserts a new weight log entry and atomically updates
@@ -409,6 +432,29 @@ final class ProfileController extends Notifier<ProfileControllerState> {
           setActive: true,
           createdAt: referenceNow.subtract(const Duration(days: 10)),
         );
+        final demoTargets = CalorieCalculator.calculate(
+          age: 29,
+          sex: BiologicalSex.male,
+          heightCm: 178,
+          weightKg: latestWeight,
+          activityLevel: ActivityLevel.moderatelyActive,
+          goal: FitnessGoal.leanBulk,
+        );
+        await db.planDao.insertSetupRun(
+          source: SetupRunSource.demoSeed,
+          planId: planId,
+          planName: generatedPlan.name,
+          splitType: generatedPlan.splitType,
+          environment: generatedPlan.environment,
+          daysPerWeek: generatedPlan.daysPerWeek,
+          goal: FitnessGoal.leanBulk,
+          activityLevel: ActivityLevel.moderatelyActive,
+          weightKg: latestWeight,
+          targetCalories: demoTargets.targetCalories,
+          proteinG: demoTargets.proteinG,
+          equipment: gymEquipment,
+          createdAt: referenceNow.subtract(const Duration(days: 10)),
+        );
         final hydratedPlan = await db.planDao.getPlanById(planId);
         if (hydratedPlan == null || hydratedPlan.days.isEmpty) {
           throw StateError('Failed to hydrate seeded demo plan.');
@@ -513,7 +559,29 @@ final class ProfileController extends Notifier<ProfileControllerState> {
     }
   }
 
-  /// Wipes all 9 user tables (leaving `exercises` intact) so the router
+  /// Selectively clears user data categories without removing the active
+  /// profile row or the static `exercises` catalog.
+  Future<void> clearSelectedData({
+    bool workouts = false,
+    bool nutrition = false,
+    bool weights = false,
+    bool setupHistory = false,
+  }) async {
+    _setBusy(isResetting: true);
+    try {
+      await ref.read(backupDaoProvider).clearSelectedData(
+            workouts: workouts,
+            nutrition: nutrition,
+            weights: weights,
+            setupHistory: setupHistory,
+          );
+      _invalidateUserProviders();
+    } finally {
+      _setBusy(isResetting: false);
+    }
+  }
+
+  /// Wipes all 10 user tables (leaving `exercises` intact) so the router
   /// redirects back to `/onboarding`.
   Future<void> resetDatabase() async {
     _setBusy(isResetting: true);

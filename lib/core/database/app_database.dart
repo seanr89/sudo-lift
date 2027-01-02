@@ -24,6 +24,7 @@ part 'app_database.g.dart';
     SessionExercises,
     LoggedSets,
     CalorieEntries,
+    SetupRuns,
   ],
   daos: <Type>[
     ProfileDao,
@@ -40,13 +41,22 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator m) async {
           await m.createAll();
           await _createIndexes();
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.createTable(setupRuns);
+            await customStatement(
+              'CREATE INDEX IF NOT EXISTS idx_setup_runs_created '
+              'ON setup_runs(created_at DESC);',
+            );
+          }
         },
         beforeOpen: (OpeningDetails details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
@@ -69,6 +79,10 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_weight_logs_recorded '
       'ON weight_logs(recorded_at DESC);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_setup_runs_created '
+      'ON setup_runs(created_at DESC);',
     );
   }
 

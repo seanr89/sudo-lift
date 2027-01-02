@@ -108,6 +108,16 @@ class MovementPatternConverter extends TypeConverter<MovementPattern, String> {
   String toSql(MovementPattern value) => value.dbValue;
 }
 
+class SetupRunSourceConverter extends TypeConverter<SetupRunSource, String> {
+  const SetupRunSourceConverter();
+
+  @override
+  SetupRunSource fromSql(String fromDb) => SetupRunSource.fromDbValue(fromDb);
+
+  @override
+  String toSql(SetupRunSource value) => value.dbValue;
+}
+
 /// Encodes a list of strings to a JSON array string.
 String encodeStringList(List<String> values) => jsonEncode(values);
 
@@ -329,5 +339,30 @@ class CalorieEntries extends Table {
   TextColumn get label => text()();
   IntColumn get calories => integer()();
   IntColumn get proteinG => integer()();
+  IntColumn get createdAt => integer().map(const EpochMillisConverter())();
+}
+
+/// 11. Historical snapshots of onboarding / setup runs and plan activations.
+@DataClassName('SetupRun')
+class SetupRuns extends Table {
+  @override
+  String get tableName => 'setup_runs';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get source => text().map(const SetupRunSourceConverter())();
+  IntColumn get planId => integer()
+      .nullable()
+      .references(WorkoutPlans, #id, onDelete: KeyAction.setNull)();
+  TextColumn get planName => text()();
+  TextColumn get splitType => text().map(const SplitTypeConverter())();
+  TextColumn get environment =>
+      text().map(const TrainingEnvironmentConverter())();
+  IntColumn get daysPerWeek => integer()();
+  TextColumn get goal => text().map(const FitnessGoalConverter())();
+  TextColumn get activityLevel => text().map(const ActivityLevelConverter())();
+  RealColumn get weightKg => real()();
+  IntColumn get targetCalories => integer()();
+  IntColumn get proteinG => integer()();
+  TextColumn get equipmentJson => text()();
   IntColumn get createdAt => integer().map(const EpochMillisConverter())();
 }

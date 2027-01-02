@@ -122,6 +122,22 @@ class NutritionDao extends DatabaseAccessor<AppDatabase>
         .go();
   }
 
+  Future<int> deleteEntriesForDate(String dateIso) {
+    return (delete(calorieEntries)
+          ..where(($CalorieEntriesTable t) => t.dateIso.equals(dateIso)))
+        .go();
+  }
+
+  Stream<List<CalorieEntry>> watchAllEntries() {
+    return (select(calorieEntries)
+          ..orderBy(<OrderingTerm Function($CalorieEntriesTable)>[
+            ($CalorieEntriesTable t) => OrderingTerm.desc(t.dateIso),
+            ($CalorieEntriesTable t) => OrderingTerm.desc(t.createdAt),
+            ($CalorieEntriesTable t) => OrderingTerm.desc(t.id),
+          ]))
+        .watch();
+  }
+
   Stream<List<QuickRepeatItem>> watchQuickRepeatItems({int limit = 8}) {
     return customSelect(
       'SELECT label, calories, protein_g, '
