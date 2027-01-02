@@ -19,15 +19,16 @@ part 'backup_dao.g.dart';
     LoggedSets,
     CalorieEntries,
     SetupRuns,
+    Exercises,
   ],
 )
 class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
   BackupDao(super.db);
 
-  /// Snapshots all 9 user tables inside a single read transaction.
+  /// Snapshots all user tables (including user-defined custom exercises)
+  /// inside a single read transaction.
   ///
-  /// The static `exercises` catalog table is intentionally excluded from user
-  /// backups.
+  /// Seeded static `exercises` catalog rows are intentionally excluded.
   Future<BackupPayload> readAllUserData({DateTime? exportedAt}) {
     final timestamp = (exportedAt ?? DateTime.now()).toUtc();
     return transaction(() async {
@@ -89,6 +90,13 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
       final setupRunRows = await (select(setupRuns)
             ..orderBy(<OrderingTerm Function($SetupRunsTable)>[
               ($SetupRunsTable t) => OrderingTerm.asc(t.id),
+            ]))
+          .get();
+
+      final customExerciseRows = await (select(exercises)
+            ..where(($ExercisesTable t) => t.isCustom.equals(true))
+            ..orderBy(<OrderingTerm Function($ExercisesTable)>[
+              ($ExercisesTable t) => OrderingTerm.asc(t.id),
             ]))
           .get();
 
@@ -243,15 +251,35 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
                 ),
               )
               .toList(growable: false),
+          customExercises: customExerciseRows
+              .map(
+                (Exercise r) => BackupCustomExercise(
+                  id: r.id,
+                  name: r.name,
+                  movementPattern: r.movementPattern.dbValue,
+                  primaryMuscle: r.primaryMuscle,
+                  requiredEquipmentJson: r.requiredEquipmentJson,
+                  priority: r.priority,
+                  isCompound: r.isCompound,
+                  isBodyweight: r.isBodyweight,
+                  defaultRepMin: r.defaultRepMin,
+                  defaultRepMax: r.defaultRepMax,
+                  defaultRestSeconds: r.defaultRestSeconds,
+                  cues: r.cues,
+                  isArchived: r.isArchived,
+                ),
+              )
+              .toList(growable: false),
         ),
       );
     });
   }
 
-  /// Atomically deletes all 9 user tables in FK-safe order and inserts all
-  /// rows from [payload] inside a single SQLite transaction.
+  /// Atomically deletes all user tables (and custom exercises) in FK-safe
+  /// order and inserts all rows from [payload] inside a single SQLite
+  /// transaction.
   ///
-  /// The static `exercises` catalog table is left untouched. If any insert
+  /// Seeded static `exercises` catalog rows are left untouched. If any insert
   /// fails (for example due to a foreign key violation), the entire
   /// transaction rolls back and existing data stays intact.
   Future<void> atomicReplaceAll(BackupPayload payload) {
@@ -289,6 +317,34 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
       }
 
       await batch((Batch b) {
+        if (data.customExercises.isNotEmpty) {
+          b.insertAll(
+            exercises,
+            data.customExercises
+                .map(
+                  (BackupCustomExercise r) => ExercisesCompanion.insert(
+                    id: r.id,
+                    name: r.name,
+                    movementPattern: MovementPattern.fromDbValue(
+                      r.movementPattern,
+                    ),
+                    primaryMuscle: r.primaryMuscle,
+                    requiredEquipmentJson: r.requiredEquipmentJson,
+                    priority: r.priority,
+                    isCompound: r.isCompound,
+                    isBodyweight: r.isBodyweight,
+                    defaultRepMin: r.defaultRepMin,
+                    defaultRepMax: r.defaultRepMax,
+                    defaultRestSeconds: r.defaultRestSeconds,
+                    cues: r.cues,
+                    isCustom: const Value<bool>(true),
+                    isArchived: Value<bool>(r.isArchived),
+                  ),
+                )
+                .toList(growable: false),
+          );
+        }
+
         if (data.weightLogs.isNotEmpty) {
           b.insertAll(
             weightLogs,
@@ -531,6 +587,9 @@ class BackupDao extends DatabaseAccessor<AppDatabase> with _$BackupDaoMixin {
     await delete(planExercises).go();
     await delete(planDays).go();
     await delete(workoutPlans).go();
+    await (delete(exercises)
+          ..where(($ExercisesTable t) => t.isCustom.equals(true)))
+        .go();
     await delete(calorieEntries).go();
     await delete(weightLogs).go();
     await delete(userProfiles).go();

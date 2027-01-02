@@ -1360,6 +1360,36 @@ class $ExercisesTable extends Exercises
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isCustomMeta = const VerificationMeta(
+    'isCustom',
+  );
+  @override
+  late final GeneratedColumn<bool> isCustom = GeneratedColumn<bool>(
+    'is_custom',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_custom" IN (0, 1))',
+    ),
+    defaultValue: const Constant<bool>(false),
+  );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant<bool>(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1374,6 +1404,8 @@ class $ExercisesTable extends Exercises
     defaultRepMax,
     defaultRestSeconds,
     cues,
+    isCustom,
+    isArchived,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1490,6 +1522,18 @@ class $ExercisesTable extends Exercises
     } else if (isInserting) {
       context.missing(_cuesMeta);
     }
+    if (data.containsKey('is_custom')) {
+      context.handle(
+        _isCustomMeta,
+        isCustom.isAcceptableOrUnknown(data['is_custom']!, _isCustomMeta),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
     return context;
   }
 
@@ -1549,6 +1593,14 @@ class $ExercisesTable extends Exercises
         DriftSqlType.string,
         data['${effectivePrefix}cues'],
       )!,
+      isCustom: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_custom'],
+      )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
     );
   }
 
@@ -1574,6 +1626,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
   final int defaultRepMax;
   final int defaultRestSeconds;
   final String cues;
+  final bool isCustom;
+  final bool isArchived;
   const Exercise({
     required this.id,
     required this.name,
@@ -1587,6 +1641,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     required this.defaultRepMax,
     required this.defaultRestSeconds,
     required this.cues,
+    required this.isCustom,
+    required this.isArchived,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1607,6 +1663,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     map['default_rep_max'] = Variable<int>(defaultRepMax);
     map['default_rest_seconds'] = Variable<int>(defaultRestSeconds);
     map['cues'] = Variable<String>(cues);
+    map['is_custom'] = Variable<bool>(isCustom);
+    map['is_archived'] = Variable<bool>(isArchived);
     return map;
   }
 
@@ -1624,6 +1682,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       defaultRepMax: Value(defaultRepMax),
       defaultRestSeconds: Value(defaultRestSeconds),
       cues: Value(cues),
+      isCustom: Value(isCustom),
+      isArchived: Value(isArchived),
     );
   }
 
@@ -1649,6 +1709,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       defaultRepMax: serializer.fromJson<int>(json['defaultRepMax']),
       defaultRestSeconds: serializer.fromJson<int>(json['defaultRestSeconds']),
       cues: serializer.fromJson<String>(json['cues']),
+      isCustom: serializer.fromJson<bool>(json['isCustom']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
     );
   }
   @override
@@ -1667,6 +1729,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       'defaultRepMax': serializer.toJson<int>(defaultRepMax),
       'defaultRestSeconds': serializer.toJson<int>(defaultRestSeconds),
       'cues': serializer.toJson<String>(cues),
+      'isCustom': serializer.toJson<bool>(isCustom),
+      'isArchived': serializer.toJson<bool>(isArchived),
     };
   }
 
@@ -1683,6 +1747,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     int? defaultRepMax,
     int? defaultRestSeconds,
     String? cues,
+    bool? isCustom,
+    bool? isArchived,
   }) => Exercise(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1696,6 +1762,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     defaultRepMax: defaultRepMax ?? this.defaultRepMax,
     defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
     cues: cues ?? this.cues,
+    isCustom: isCustom ?? this.isCustom,
+    isArchived: isArchived ?? this.isArchived,
   );
   Exercise copyWithCompanion(ExercisesCompanion data) {
     return Exercise(
@@ -1727,6 +1795,10 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ? data.defaultRestSeconds.value
           : this.defaultRestSeconds,
       cues: data.cues.present ? data.cues.value : this.cues,
+      isCustom: data.isCustom.present ? data.isCustom.value : this.isCustom,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
     );
   }
 
@@ -1744,7 +1816,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ..write('defaultRepMin: $defaultRepMin, ')
           ..write('defaultRepMax: $defaultRepMax, ')
           ..write('defaultRestSeconds: $defaultRestSeconds, ')
-          ..write('cues: $cues')
+          ..write('cues: $cues, ')
+          ..write('isCustom: $isCustom, ')
+          ..write('isArchived: $isArchived')
           ..write(')'))
         .toString();
   }
@@ -1763,6 +1837,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     defaultRepMax,
     defaultRestSeconds,
     cues,
+    isCustom,
+    isArchived,
   );
   @override
   bool operator ==(Object other) =>
@@ -1779,7 +1855,9 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           other.defaultRepMin == this.defaultRepMin &&
           other.defaultRepMax == this.defaultRepMax &&
           other.defaultRestSeconds == this.defaultRestSeconds &&
-          other.cues == this.cues);
+          other.cues == this.cues &&
+          other.isCustom == this.isCustom &&
+          other.isArchived == this.isArchived);
 }
 
 class ExercisesCompanion extends UpdateCompanion<Exercise> {
@@ -1795,6 +1873,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
   final Value<int> defaultRepMax;
   final Value<int> defaultRestSeconds;
   final Value<String> cues;
+  final Value<bool> isCustom;
+  final Value<bool> isArchived;
   final Value<int> rowid;
   const ExercisesCompanion({
     this.id = const Value.absent(),
@@ -1809,6 +1889,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     this.defaultRepMax = const Value.absent(),
     this.defaultRestSeconds = const Value.absent(),
     this.cues = const Value.absent(),
+    this.isCustom = const Value.absent(),
+    this.isArchived = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ExercisesCompanion.insert({
@@ -1824,6 +1906,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     required int defaultRepMax,
     required int defaultRestSeconds,
     required String cues,
+    this.isCustom = const Value.absent(),
+    this.isArchived = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1850,6 +1934,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Expression<int>? defaultRepMax,
     Expression<int>? defaultRestSeconds,
     Expression<String>? cues,
+    Expression<bool>? isCustom,
+    Expression<bool>? isArchived,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1867,6 +1953,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       if (defaultRestSeconds != null)
         'default_rest_seconds': defaultRestSeconds,
       if (cues != null) 'cues': cues,
+      if (isCustom != null) 'is_custom': isCustom,
+      if (isArchived != null) 'is_archived': isArchived,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1884,6 +1972,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Value<int>? defaultRepMax,
     Value<int>? defaultRestSeconds,
     Value<String>? cues,
+    Value<bool>? isCustom,
+    Value<bool>? isArchived,
     Value<int>? rowid,
   }) {
     return ExercisesCompanion(
@@ -1900,6 +1990,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       defaultRepMax: defaultRepMax ?? this.defaultRepMax,
       defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
       cues: cues ?? this.cues,
+      isCustom: isCustom ?? this.isCustom,
+      isArchived: isArchived ?? this.isArchived,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1947,6 +2039,12 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     if (cues.present) {
       map['cues'] = Variable<String>(cues.value);
     }
+    if (isCustom.present) {
+      map['is_custom'] = Variable<bool>(isCustom.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1968,6 +2066,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
           ..write('defaultRepMax: $defaultRepMax, ')
           ..write('defaultRestSeconds: $defaultRestSeconds, ')
           ..write('cues: $cues, ')
+          ..write('isCustom: $isCustom, ')
+          ..write('isArchived: $isArchived, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -7032,6 +7132,8 @@ typedef $$ExercisesTableCreateCompanionBuilder = ExercisesCompanion Function({
   required int defaultRepMax,
   required int defaultRestSeconds,
   required String cues,
+  Value<bool> isCustom,
+  Value<bool> isArchived,
   Value<int> rowid,
 });
 typedef $$ExercisesTableUpdateCompanionBuilder = ExercisesCompanion Function({
@@ -7047,6 +7149,8 @@ typedef $$ExercisesTableUpdateCompanionBuilder = ExercisesCompanion Function({
   Value<int> defaultRepMax,
   Value<int> defaultRestSeconds,
   Value<String> cues,
+  Value<bool> isCustom,
+  Value<bool> isArchived,
   Value<int> rowid,
 });
 
@@ -7178,6 +7282,16 @@ class $$ExercisesTableFilterComposer
 
   ColumnFilters<String> get cues => $composableBuilder(
     column: $table.cues,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isCustom => $composableBuilder(
+    column: $table.isCustom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7325,6 +7439,16 @@ class $$ExercisesTableOrderingComposer
     column: $table.cues,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isCustom => $composableBuilder(
+    column: $table.isCustom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ExercisesTableAnnotationComposer
@@ -7388,6 +7512,14 @@ class $$ExercisesTableAnnotationComposer
 
   GeneratedColumn<String> get cues =>
       $composableBuilder(column: $table.cues, builder: (column) => column);
+
+  GeneratedColumn<bool> get isCustom =>
+      $composableBuilder(column: $table.isCustom, builder: (column) => column);
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
 
   Expression<T> planExercisesRefs<T extends Object>(
     Expression<T> Function($$PlanExercisesTableAnnotationComposer a) f,
@@ -7509,6 +7641,8 @@ class $$ExercisesTableTableManager
                 Value<int> defaultRepMax = const Value.absent(),
                 Value<int> defaultRestSeconds = const Value.absent(),
                 Value<String> cues = const Value.absent(),
+                Value<bool> isCustom = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesCompanion(
                 id: id,
@@ -7523,6 +7657,8 @@ class $$ExercisesTableTableManager
                 defaultRepMax: defaultRepMax,
                 defaultRestSeconds: defaultRestSeconds,
                 cues: cues,
+                isCustom: isCustom,
+                isArchived: isArchived,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7539,6 +7675,8 @@ class $$ExercisesTableTableManager
                 required int defaultRepMax,
                 required int defaultRestSeconds,
                 required String cues,
+                Value<bool> isCustom = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ExercisesCompanion.insert(
                 id: id,
@@ -7553,6 +7691,8 @@ class $$ExercisesTableTableManager
                 defaultRepMax: defaultRepMax,
                 defaultRestSeconds: defaultRestSeconds,
                 cues: cues,
+                isCustom: isCustom,
+                isArchived: isArchived,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

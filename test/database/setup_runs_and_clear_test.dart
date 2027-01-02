@@ -210,7 +210,7 @@ void main() {
 
     final knownIds = await db.exerciseDao.getKnownExerciseIds();
     final payload = await db.backupDao.readAllUserData();
-    expect(payload.backupVersion, 2);
+    expect(payload.backupVersion, 3);
     expect(payload.data.setupRuns, hasLength(1));
 
     final encoded = BackupCodec.encode(payload);

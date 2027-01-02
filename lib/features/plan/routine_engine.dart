@@ -232,6 +232,7 @@ final class RoutineEngine {
     final candidates = catalog
         .where(
           (exercise) =>
+              !exercise.isArchived &&
               exercise.movementPattern == movementPattern &&
               exercise.id != currentExerciseId &&
               _isCompatibleWithEffective(exercise, effective),
@@ -287,6 +288,7 @@ final class RoutineEngine {
     final compatible = catalog
         .where(
           (exercise) =>
+              !exercise.isArchived &&
               exercise.movementPattern == pattern &&
               _isCompatibleWithEffective(exercise, effectiveEquipment),
         )

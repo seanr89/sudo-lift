@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../../core/domain/models/enums.dart';
 import '../../core/domain/models/nutrition_targets.dart';
 import '../../core/domain/unit_converter.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/router/app_router.dart';
 import 'debug_tools_card.dart';
 import 'equipment_editor_sheet.dart';
 import 'profile_providers.dart';
@@ -364,6 +366,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 label: 'Weight logs',
                 value: summary.weightLogCount.toString(),
               ),
+              if (summary.customExerciseCount > 0)
+                _SummaryRow(
+                  label: 'Custom exercises',
+                  value: summary.customExerciseCount.toString(),
+                ),
               if (summary.hasProfile) ...<Widget>[
                 _SummaryRow(
                   label: 'Profile weight',
@@ -758,6 +765,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     _editEquipment(profile, TrainingEnvironment.home),
                 child: const Text('Edit'),
               ),
+            ),
+            const Divider(),
+            ListTile(
+              key: const Key('profile_exercise_library_tile'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Exercise Library'),
+              subtitle: const Text('Browse, search & create custom exercises'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(AppRoutes.exercises),
             ),
           ],
         ),

@@ -596,6 +596,7 @@ final class ProfileController extends Notifier<ProfileControllerState> {
   void _invalidateUserProviders() {
     ref.invalidate(activeProfileProvider);
     ref.invalidate(weightLogsProvider);
+    ref.invalidate(allExercisesProvider);
   }
 
   void _setBusy({

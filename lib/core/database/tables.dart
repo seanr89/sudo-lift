@@ -210,6 +210,9 @@ class Exercises extends Table {
   IntColumn get defaultRepMax => integer()();
   IntColumn get defaultRestSeconds => integer()();
   TextColumn get cues => text()();
+  BoolColumn get isCustom => boolean().withDefault(const Constant<bool>(false))();
+  BoolColumn get isArchived =>
+      boolean().withDefault(const Constant<bool>(false))();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};

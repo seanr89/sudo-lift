@@ -1043,7 +1043,31 @@ class _WorkoutExerciseSwapSheet extends StatelessWidget {
                     final candidate = candidates[index];
                     return ListTile(
                       key: Key('swap_candidate_${candidate.id}'),
-                      title: Text(candidate.name),
+                      title: Row(
+                        children: <Widget>[
+                          Expanded(child: Text(candidate.name)),
+                          if (candidate.isCustom) ...<Widget>[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.tertiaryContainer,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'Custom',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onTertiaryContainer,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                       subtitle: Text(
                         '${candidate.primaryMuscle} · '
                         '${candidate.requiredEquipment.map((e) => e.label).join(', ')}',

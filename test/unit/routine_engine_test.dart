@@ -316,5 +316,68 @@ void main() {
         isTrue,
       );
     });
+
+    test('includes active custom exercises and excludes archived ones', () {
+      const activeCustom = ExerciseItem(
+        id: 'custom_svend_press',
+        name: 'Svend Press',
+        movementPattern: MovementPattern.horizontalPush,
+        primaryMuscle: 'Chest',
+        requiredEquipment: <EquipmentTag>[EquipmentTag.dumbbells],
+        priority: 50,
+        isCompound: false,
+        isBodyweight: false,
+        defaultRepMin: 10,
+        defaultRepMax: 15,
+        defaultRestSeconds: 60,
+        cues: 'Squeeze plates together.',
+        isCustom: true,
+        isArchived: false,
+      );
+      const archivedCustom = ExerciseItem(
+        id: 'custom_archived_press',
+        name: 'Archived Press',
+        movementPattern: MovementPattern.horizontalPush,
+        primaryMuscle: 'Chest',
+        requiredEquipment: <EquipmentTag>[EquipmentTag.dumbbells],
+        priority: 999,
+        isCompound: true,
+        isBodyweight: false,
+        defaultRepMin: 8,
+        defaultRepMax: 12,
+        defaultRestSeconds: 90,
+        cues: 'Do not pick.',
+        isCustom: true,
+        isArchived: true,
+      );
+
+      final augmented = <ExerciseItem>[
+        ...catalog.exercises,
+        activeCustom,
+        archivedCustom,
+      ];
+
+      final candidates = RoutineEngine.listSwapCandidates(
+        movementPattern: MovementPattern.horizontalPush,
+        currentExerciseId: 'barbell_bench_press',
+        availableEquipment: <EquipmentTag>{EquipmentTag.dumbbells},
+        catalog: augmented,
+      );
+      final candidateIds = candidates.map((e) => e.id).toSet();
+      expect(candidateIds.contains(activeCustom.id), isTrue);
+      expect(candidateIds.contains(archivedCustom.id), isFalse);
+
+      final plan = RoutineEngine.generatePlan(
+        daysPerWeek: 3,
+        environment: TrainingEnvironment.home,
+        availableEquipment: <EquipmentTag>{EquipmentTag.dumbbells},
+        catalog: augmented,
+      );
+      final allPlanIds = plan.days
+          .expand((d) => d.exercises)
+          .map((e) => e.exerciseId)
+          .toSet();
+      expect(allPlanIds.contains(archivedCustom.id), isFalse);
+    });
   });
 }

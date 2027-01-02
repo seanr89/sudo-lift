@@ -161,6 +161,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Plan'),
+        actions: <Widget>[
+          IconButton(
+            key: const Key('plan_exercise_library_button'),
+            tooltip: 'Exercise Library',
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: () => context.push(AppRoutes.exercises),
+          ),
+        ],
       ),
       body: planAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
