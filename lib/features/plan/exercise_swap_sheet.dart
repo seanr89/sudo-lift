@@ -198,6 +198,12 @@ class _SwapCandidateCard extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: <Widget>[
+                  if (candidate.isCustom)
+                    _BadgeChip(
+                      label: 'Custom',
+                      backgroundColor: colorScheme.tertiaryContainer,
+                      foregroundColor: colorScheme.onTertiaryContainer,
+                    ),
                   if (candidate.isCompound)
                     _BadgeChip(
                       label: 'Compound',

@@ -21,6 +21,8 @@ final class ExerciseItem {
     required this.defaultRepMax,
     required this.defaultRestSeconds,
     required this.cues,
+    this.isCustom = false,
+    this.isArchived = false,
   });
 
   factory ExerciseItem.fromJson(Map<String, dynamic> json) {
@@ -50,6 +52,8 @@ final class ExerciseItem {
       defaultRepMax: _requireInt(json, 'default_rep_max'),
       defaultRestSeconds: _requireInt(json, 'default_rest_seconds'),
       cues: _requireString(json, 'cues'),
+      isCustom: _optionalBool(json, 'is_custom') ?? false,
+      isArchived: _optionalBool(json, 'is_archived') ?? false,
     );
   }
 
@@ -65,6 +69,8 @@ final class ExerciseItem {
   final int defaultRepMax;
   final int defaultRestSeconds;
   final String cues;
+  final bool isCustom;
+  final bool isArchived;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -81,6 +87,8 @@ final class ExerciseItem {
       'default_rep_max': defaultRepMax,
       'default_rest_seconds': defaultRestSeconds,
       'cues': cues,
+      if (isCustom) 'is_custom': isCustom,
+      if (isArchived) 'is_archived': isArchived,
     };
   }
 
@@ -97,6 +105,8 @@ final class ExerciseItem {
     int? defaultRepMax,
     int? defaultRestSeconds,
     String? cues,
+    bool? isCustom,
+    bool? isArchived,
   }) {
     return ExerciseItem(
       id: id ?? this.id,
@@ -111,6 +121,8 @@ final class ExerciseItem {
       defaultRepMax: defaultRepMax ?? this.defaultRepMax,
       defaultRestSeconds: defaultRestSeconds ?? this.defaultRestSeconds,
       cues: cues ?? this.cues,
+      isCustom: isCustom ?? this.isCustom,
+      isArchived: isArchived ?? this.isArchived,
     );
   }
 
@@ -129,7 +141,9 @@ final class ExerciseItem {
         other.defaultRepMin == defaultRepMin &&
         other.defaultRepMax == defaultRepMax &&
         other.defaultRestSeconds == defaultRestSeconds &&
-        other.cues == cues;
+        other.cues == cues &&
+        other.isCustom == isCustom &&
+        other.isArchived == isArchived;
   }
 
   @override
@@ -146,6 +160,8 @@ final class ExerciseItem {
         defaultRepMax,
         defaultRestSeconds,
         cues,
+        isCustom,
+        isArchived,
       );
 
   @override
@@ -233,6 +249,13 @@ bool _requireBool(Map<String, dynamic> json, String key) {
   final value = json[key];
   if (value is bool) return value;
   throw FormatException('Expected bool for "$key", got $value');
+}
+
+bool? _optionalBool(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value == null) return null;
+  if (value is bool) return value;
+  throw FormatException('Expected bool? for "$key", got $value');
 }
 
 List<Object?> _requireList(Map<String, dynamic> json, String key) {

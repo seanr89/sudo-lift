@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/analytics/exercise_progress_screen.dart';
 import '../../features/analytics/workout_history_screen.dart';
+import '../../features/exercises/exercise_detail_screen.dart';
+import '../../features/exercises/exercise_library_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/nutrition/meal_entry_sheet.dart';
 import '../../features/nutrition/nutrition_screen.dart';
@@ -25,8 +27,10 @@ abstract final class AppRoutes {
   static const String plan = '/plan';
   static const String calories = '/calories';
   static const String profile = '/profile';
+  static const String exercises = '/exercises';
 
   static String sessionDetail(int sessionId) => '/today/history/$sessionId';
+  static String exerciseDetail(String exerciseId) => '/exercises/$exerciseId';
   static String exerciseProgress(String exerciseId) => '/exercise/$exerciseId';
   static String workout(int sessionId) => '/workout/$sessionId';
 }
@@ -179,6 +183,22 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.exercises,
+        name: 'exercises',
+        builder: (BuildContext context, GoRouterState state) =>
+            const ExerciseLibraryScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: '/exercises/:exerciseId',
+        name: 'exercise-detail',
+        builder: (BuildContext context, GoRouterState state) {
+          final exerciseId = state.pathParameters['exerciseId'] ?? '';
+          return ExerciseDetailScreen(exerciseId: exerciseId);
+        },
       ),
       GoRoute(
         parentNavigatorKey: rootNavigatorKey,

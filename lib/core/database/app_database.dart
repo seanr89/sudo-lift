@@ -41,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,6 +56,10 @@ class AppDatabase extends _$AppDatabase {
               'CREATE INDEX IF NOT EXISTS idx_setup_runs_created '
               'ON setup_runs(created_at DESC);',
             );
+          }
+          if (from < 3) {
+            await m.addColumn(exercises, exercises.isCustom);
+            await m.addColumn(exercises, exercises.isArchived);
           }
         },
         beforeOpen: (OpeningDetails details) async {

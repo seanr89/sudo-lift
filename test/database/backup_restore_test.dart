@@ -4,6 +4,7 @@ import 'package:sudo_lift/core/database/daos/workout_dao.dart';
 import 'package:sudo_lift/core/database/tables.dart';
 import 'package:sudo_lift/core/domain/models/backup_payload.dart';
 import 'package:sudo_lift/core/domain/models/enums.dart';
+import 'package:sudo_lift/core/domain/models/exercise_item.dart';
 import 'package:sudo_lift/core/domain/models/generated_plan.dart';
 import 'package:sudo_lift/core/domain/models/progression_hint.dart';
 
@@ -228,5 +229,105 @@ void main() {
 
     final after = await db.backupDao.readAllUserData(exportedAt: exportedAt);
     expect(after, equals(before));
+  });
+
+  test('round-trip export -> reset -> restore preserves custom exercises and referencing sessions',
+      () async {
+    await _populateAllNineUserTables(db);
+    final seededCount = (await db.exerciseDao.getAllExercises()).length;
+
+    const customEx = ExerciseItem(
+      id: 'custom_cable_row',
+      name: 'Single-Arm Cable Row',
+      movementPattern: MovementPattern.horizontalPull,
+      primaryMuscle: 'Lats',
+      requiredEquipment: <EquipmentTag>[EquipmentTag.cables],
+      priority: 50,
+      isCompound: true,
+      isBodyweight: false,
+      defaultRepMin: 10,
+      defaultRepMax: 12,
+      defaultRestSeconds: 90,
+      cues: 'Pull elbow to hip.',
+      isCustom: true,
+    );
+    await db.exerciseDao.insertCustomExercise(customEx);
+
+    final planId = await db.planDao.saveGeneratedPlan(
+      const GeneratedPlan(
+        name: 'Custom Exercise Plan',
+        splitType: SplitType.fullBody,
+        environment: TrainingEnvironment.gym,
+        daysPerWeek: 3,
+        days: <GeneratedPlanDay>[
+          GeneratedPlanDay(
+            dayIndex: 0,
+            label: 'Day A',
+            exercises: <GeneratedPlanExercise>[
+              GeneratedPlanExercise(
+                sortOrder: 0,
+                movementPattern: MovementPattern.horizontalPull,
+                exerciseId: 'custom_cable_row',
+                exerciseName: 'Single-Arm Cable Row',
+                targetSets: 3,
+                repMin: 10,
+                repMax: 12,
+                restSeconds: 90,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    final plan = (await db.planDao.getPlanById(planId))!;
+    final sessionId = await db.workoutDao.startSession(
+      planId: planId,
+      planDayId: plan.days.first.day.id,
+      dayLabel: 'Day A',
+      environmentUsed: TrainingEnvironment.gym,
+      startedAt: DateTime.fromMillisecondsSinceEpoch(1798000600000),
+      exercises: const <StartSessionExerciseInput>[
+        StartSessionExerciseInput(
+          sortOrder: 0,
+          movementPattern: MovementPattern.horizontalPull,
+          exerciseId: 'custom_cable_row',
+          targetSets: 1,
+          repMin: 10,
+          repMax: 12,
+          restSeconds: 90,
+        ),
+      ],
+    );
+    final session = (await db.workoutDao.getSessionDetail(sessionId))!;
+    await db.workoutDao.updateLoggedSet(
+      setId: session.exercises.first.sets.first.id,
+      weightKg: 30,
+      reps: 12,
+      isCompleted: true,
+      completedAt: DateTime.fromMillisecondsSinceEpoch(1798000700000),
+    );
+    await db.workoutDao.finishSession(
+      sessionId,
+      completedAt: DateTime.fromMillisecondsSinceEpoch(1798000800000),
+    );
+
+    final exportedAt = DateTime.utc(2026, 12, 30, 12, 0);
+    final exported = await db.backupDao.readAllUserData(exportedAt: exportedAt);
+    expect(exported.data.customExercises, hasLength(1));
+    expect(exported.data.customExercises.single.id, 'custom_cable_row');
+
+    await db.backupDao.resetAllUserData();
+    expect(await db.exerciseDao.getCustomExercises(), isEmpty);
+    expect((await db.exerciseDao.getAllExercises()).length, seededCount);
+
+    await db.backupDao.atomicReplaceAll(exported);
+
+    final restored = await db.backupDao.readAllUserData(exportedAt: exportedAt);
+    expect(restored, equals(exported));
+    final restoredCustom =
+        await db.exerciseDao.getExerciseById('custom_cable_row');
+    expect(restoredCustom, isNotNull);
+    expect(restoredCustom!.isCustom, isTrue);
+    expect(restoredCustom.name, 'Single-Arm Cable Row');
   });
 }

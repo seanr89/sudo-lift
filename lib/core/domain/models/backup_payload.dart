@@ -1,6 +1,6 @@
 import 'package:collection/collection.dart';
 
-const int kBackupVersion = 2;
+const int kBackupVersion = 3;
 const String kBackupAppName = 'sudo_lift';
 
 const ListEquality<BackupWeightLog> _weightLogEq =
@@ -20,6 +20,8 @@ const ListEquality<BackupCalorieEntry> _calorieEntryEq =
     ListEquality<BackupCalorieEntry>();
 const ListEquality<BackupSetupRun> _setupRunEq =
     ListEquality<BackupSetupRun>();
+const ListEquality<BackupCustomExercise> _customExerciseEq =
+    ListEquality<BackupCustomExercise>();
 const ListEquality<String> _stringListEq = ListEquality<String>();
 const Object _unset = Object();
 
@@ -795,6 +797,110 @@ final class BackupSetupRun {
       );
 }
 
+final class BackupCustomExercise {
+  const BackupCustomExercise({
+    required this.id,
+    required this.name,
+    required this.movementPattern,
+    required this.primaryMuscle,
+    required this.requiredEquipmentJson,
+    required this.priority,
+    required this.isCompound,
+    required this.isBodyweight,
+    required this.defaultRepMin,
+    required this.defaultRepMax,
+    required this.defaultRestSeconds,
+    required this.cues,
+    this.isArchived = false,
+  });
+
+  factory BackupCustomExercise.fromJson(Map<String, dynamic> json) {
+    return BackupCustomExercise(
+      id: _requireString(json, 'id'),
+      name: _requireString(json, 'name'),
+      movementPattern: _requireString(json, 'movement_pattern'),
+      primaryMuscle: _requireString(json, 'primary_muscle'),
+      requiredEquipmentJson: _requireString(json, 'required_equipment_json'),
+      priority: _requireInt(json, 'priority'),
+      isCompound: _requireBool(json, 'is_compound'),
+      isBodyweight: _requireBool(json, 'is_bodyweight'),
+      defaultRepMin: _requireInt(json, 'default_rep_min'),
+      defaultRepMax: _requireInt(json, 'default_rep_max'),
+      defaultRestSeconds: _requireInt(json, 'default_rest_seconds'),
+      cues: _requireString(json, 'cues'),
+      isArchived: (json['is_archived'] as bool?) ?? false,
+    );
+  }
+
+  final String id;
+  final String name;
+  final String movementPattern;
+  final String primaryMuscle;
+  final String requiredEquipmentJson;
+  final int priority;
+  final bool isCompound;
+  final bool isBodyweight;
+  final int defaultRepMin;
+  final int defaultRepMax;
+  final int defaultRestSeconds;
+  final String cues;
+  final bool isArchived;
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'name': name,
+      'movement_pattern': movementPattern,
+      'primary_muscle': primaryMuscle,
+      'required_equipment_json': requiredEquipmentJson,
+      'priority': priority,
+      'is_compound': isCompound,
+      'is_bodyweight': isBodyweight,
+      'default_rep_min': defaultRepMin,
+      'default_rep_max': defaultRepMax,
+      'default_rest_seconds': defaultRestSeconds,
+      'cues': cues,
+      'is_archived': isArchived,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is BackupCustomExercise &&
+        other.id == id &&
+        other.name == name &&
+        other.movementPattern == movementPattern &&
+        other.primaryMuscle == primaryMuscle &&
+        other.requiredEquipmentJson == requiredEquipmentJson &&
+        other.priority == priority &&
+        other.isCompound == isCompound &&
+        other.isBodyweight == isBodyweight &&
+        other.defaultRepMin == defaultRepMin &&
+        other.defaultRepMax == defaultRepMax &&
+        other.defaultRestSeconds == defaultRestSeconds &&
+        other.cues == cues &&
+        other.isArchived == isArchived;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        name,
+        movementPattern,
+        primaryMuscle,
+        requiredEquipmentJson,
+        priority,
+        isCompound,
+        isBodyweight,
+        defaultRepMin,
+        defaultRepMax,
+        defaultRestSeconds,
+        cues,
+        isArchived,
+      );
+}
+
 final class BackupData {
   const BackupData({
     this.userProfile,
@@ -807,6 +913,7 @@ final class BackupData {
     required this.loggedSets,
     required this.calorieEntries,
     this.setupRuns = const <BackupSetupRun>[],
+    this.customExercises = const <BackupCustomExercise>[],
   });
 
   factory BackupData.fromJson(Map<String, dynamic> json) {
@@ -839,6 +946,14 @@ final class BackupData {
       setupRuns: json.containsKey('setup_runs') && json['setup_runs'] != null
           ? _parseList(json, 'setup_runs', BackupSetupRun.fromJson)
           : const <BackupSetupRun>[],
+      customExercises: json.containsKey('custom_exercises') &&
+              json['custom_exercises'] != null
+          ? _parseList(
+              json,
+              'custom_exercises',
+              BackupCustomExercise.fromJson,
+            )
+          : const <BackupCustomExercise>[],
     );
   }
 
@@ -852,6 +967,7 @@ final class BackupData {
   final List<BackupLoggedSet> loggedSets;
   final List<BackupCalorieEntry> calorieEntries;
   final List<BackupSetupRun> setupRuns;
+  final List<BackupCustomExercise> customExercises;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -865,6 +981,7 @@ final class BackupData {
       'logged_sets': loggedSets.map((e) => e.toJson()).toList(),
       'calorie_entries': calorieEntries.map((e) => e.toJson()).toList(),
       'setup_runs': setupRuns.map((e) => e.toJson()).toList(),
+      'custom_exercises': customExercises.map((e) => e.toJson()).toList(),
     };
   }
 
@@ -879,6 +996,7 @@ final class BackupData {
     List<BackupLoggedSet>? loggedSets,
     List<BackupCalorieEntry>? calorieEntries,
     List<BackupSetupRun>? setupRuns,
+    List<BackupCustomExercise>? customExercises,
   }) {
     return BackupData(
       userProfile: identical(userProfile, _unset)
@@ -893,6 +1011,7 @@ final class BackupData {
       loggedSets: loggedSets ?? this.loggedSets,
       calorieEntries: calorieEntries ?? this.calorieEntries,
       setupRuns: setupRuns ?? this.setupRuns,
+      customExercises: customExercises ?? this.customExercises,
     );
   }
 
@@ -909,7 +1028,8 @@ final class BackupData {
         _sessionExerciseEq.equals(other.sessionExercises, sessionExercises) &&
         _loggedSetEq.equals(other.loggedSets, loggedSets) &&
         _calorieEntryEq.equals(other.calorieEntries, calorieEntries) &&
-        _setupRunEq.equals(other.setupRuns, setupRuns);
+        _setupRunEq.equals(other.setupRuns, setupRuns) &&
+        _customExerciseEq.equals(other.customExercises, customExercises);
   }
 
   @override
@@ -924,6 +1044,7 @@ final class BackupData {
         _loggedSetEq.hash(loggedSets),
         _calorieEntryEq.hash(calorieEntries),
         _setupRunEq.hash(setupRuns),
+        _customExerciseEq.hash(customExercises),
       );
 }
 
@@ -993,6 +1114,7 @@ final class BackupSummary {
     required this.calorieEntryCount,
     required this.weightLogCount,
     this.setupRunCount = 0,
+    this.customExerciseCount = 0,
     required this.hasProfile,
     this.profileWeightKg,
     this.profileGoal,
@@ -1006,6 +1128,7 @@ final class BackupSummary {
       calorieEntryCount: payload.data.calorieEntries.length,
       weightLogCount: payload.data.weightLogs.length,
       setupRunCount: payload.data.setupRuns.length,
+      customExerciseCount: payload.data.customExercises.length,
       hasProfile: profile != null,
       profileWeightKg: profile?.weightKg,
       profileGoal: profile?.goal,
@@ -1017,6 +1140,7 @@ final class BackupSummary {
   final int calorieEntryCount;
   final int weightLogCount;
   final int setupRunCount;
+  final int customExerciseCount;
   final bool hasProfile;
   final double? profileWeightKg;
   final String? profileGoal;
@@ -1030,6 +1154,7 @@ final class BackupSummary {
         other.calorieEntryCount == calorieEntryCount &&
         other.weightLogCount == weightLogCount &&
         other.setupRunCount == setupRunCount &&
+        other.customExerciseCount == customExerciseCount &&
         other.hasProfile == hasProfile &&
         other.profileWeightKg == profileWeightKg &&
         other.profileGoal == profileGoal;
@@ -1042,6 +1167,7 @@ final class BackupSummary {
         calorieEntryCount,
         weightLogCount,
         setupRunCount,
+        customExerciseCount,
         hasProfile,
         profileWeightKg,
         profileGoal,

@@ -400,5 +400,138 @@ void main() {
       );
       expect(result.errors.any((e) => e.contains('rep_max')), isTrue);
     });
+
+    test('validates v3 backup with custom exercises referenced by plan, session, and sets',
+        () {
+      const customEx = BackupCustomExercise(
+        id: 'custom_landmine_press',
+        name: 'Landmine Press',
+        movementPattern: 'horizontal_push',
+        primaryMuscle: 'Chest',
+        requiredEquipmentJson: '["barbell"]',
+        priority: 50,
+        isCompound: true,
+        isBodyweight: false,
+        defaultRepMin: 8,
+        defaultRepMax: 12,
+        defaultRestSeconds: 90,
+        cues: 'Press up and forward.',
+      );
+
+      final base = buildValidPayload();
+      final withCustom = base.copyWith(
+        data: base.data.copyWith(
+          customExercises: const <BackupCustomExercise>[customEx],
+          planExercises: const <BackupPlanExercise>[
+            BackupPlanExercise(
+              id: 1000,
+              planDayId: 100,
+              sortOrder: 0,
+              movementPattern: 'horizontal_push',
+              exerciseId: 'custom_landmine_press',
+              targetSets: 3,
+              repMin: 8,
+              repMax: 12,
+              restSeconds: 90,
+            ),
+          ],
+          sessionExercises: const <BackupSessionExercise>[
+            BackupSessionExercise(
+              id: 5000,
+              sessionId: 500,
+              sortOrder: 0,
+              movementPattern: 'horizontal_push',
+              exerciseId: 'custom_landmine_press',
+              targetSets: 3,
+              repMin: 8,
+              repMax: 12,
+              restSeconds: 90,
+            ),
+          ],
+          loggedSets: const <BackupLoggedSet>[
+            BackupLoggedSet(
+              id: 9000,
+              sessionId: 500,
+              sessionExerciseId: 5000,
+              exerciseId: 'custom_landmine_press',
+              setNumber: 1,
+              weightKg: 35.0,
+              reps: 10,
+              isCompleted: true,
+              completedAt: 1798546000000,
+            ),
+          ],
+        ),
+      );
+
+      final result = BackupCodec.decodeAndValidate(
+        BackupCodec.encode(withCustom),
+        knownExerciseIds: knownIds,
+      );
+      expect(result.isValid, isTrue, reason: '${result.errors}');
+      expect(result.summary!.customExerciseCount, 1);
+      expect(result.payload!.data.customExercises, hasLength(1));
+    });
+
+    test('accepts legacy v2 payload without custom_exercises key', () {
+      final map = buildValidPayload().toJson();
+      map['backup_version'] = 2;
+      (map['data'] as Map<String, dynamic>).remove('custom_exercises');
+
+      final result = BackupCodec.decodeAndValidate(
+        encodeMap(map),
+        knownExerciseIds: knownIds,
+      );
+      expect(result.isValid, isTrue, reason: '${result.errors}');
+      expect(result.payload!.data.customExercises, isEmpty);
+      expect(result.summary!.customExerciseCount, 0);
+    });
+
+    test('rejects invalid custom exercise entries', () {
+      final bad = buildValidPayload().copyWith(
+        data: buildValidPayload().data.copyWith(
+          customExercises: const <BackupCustomExercise>[
+            BackupCustomExercise(
+              id: 'custom_bad',
+              name: '',
+              movementPattern: 'invalid_pattern',
+              primaryMuscle: '',
+              requiredEquipmentJson: '["not_equipment"]',
+              priority: 50,
+              isCompound: true,
+              isBodyweight: false,
+              defaultRepMin: 12,
+              defaultRepMax: 8,
+              defaultRestSeconds: -5,
+              cues: '',
+            ),
+            BackupCustomExercise(
+              id: 'custom_bad',
+              name: 'Dup',
+              movementPattern: 'core',
+              primaryMuscle: 'Abs',
+              requiredEquipmentJson: '["bodyweight"]',
+              priority: 50,
+              isCompound: false,
+              isBodyweight: true,
+              defaultRepMin: 10,
+              defaultRepMax: 12,
+              defaultRestSeconds: 60,
+              cues: '',
+            ),
+          ],
+        ),
+      );
+
+      final result = BackupCodec.decodeAndValidate(
+        BackupCodec.encode(bad),
+        knownExerciseIds: knownIds,
+      );
+      expect(result.isValid, isFalse);
+      expect(result.errors.any((e) => e.contains('Duplicate custom_exercises')), isTrue);
+      expect(result.errors.any((e) => e.contains('movement_pattern')), isTrue);
+      expect(result.errors.any((e) => e.contains('default_rep_max')), isTrue);
+      expect(result.errors.any((e) => e.contains('default_rest_seconds')), isTrue);
+    });
   });
 }

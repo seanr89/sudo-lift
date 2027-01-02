@@ -79,13 +79,21 @@ final class BackupCodec {
 
     _validateProfile(payload.data.userProfile, errors);
     _validateWeightLogs(payload.data.weightLogs, errors);
+    final customExerciseIds = _validateCustomExercises(
+      payload.data.customExercises,
+      errors,
+    );
+    final allValidExerciseIds = <String>{
+      ...knownExerciseIds,
+      ...customExerciseIds,
+    };
     final planIds = _validatePlans(payload.data.workoutPlans, errors);
     final planDayIds =
         _validatePlanDays(payload.data.planDays, planIds, errors);
     _validatePlanExercises(
       payload.data.planExercises,
       planDayIds,
-      knownExerciseIds,
+      allValidExerciseIds,
       errors,
     );
     final sessionIds = _validateSessions(
@@ -97,14 +105,14 @@ final class BackupCodec {
     final sessionExerciseToSession = _validateSessionExercises(
       payload.data.sessionExercises,
       sessionIds,
-      knownExerciseIds,
+      allValidExerciseIds,
       errors,
     );
     _validateLoggedSets(
       payload.data.loggedSets,
       sessionIds,
       sessionExerciseToSession,
-      knownExerciseIds,
+      allValidExerciseIds,
       errors,
     );
     _validateCalorieEntries(payload.data.calorieEntries, errors);
@@ -234,6 +242,60 @@ final class BackupCodec {
         );
       }
     }
+  }
+
+  static Set<String> _validateCustomExercises(
+    List<BackupCustomExercise> customExercises,
+    List<String> errors,
+  ) {
+    final ids = <String>{};
+    for (final ex in customExercises) {
+      if (ex.id.trim().isEmpty) {
+        errors.add('custom_exercises contains an entry with empty id.');
+        continue;
+      }
+      if (!ids.add(ex.id)) {
+        errors.add('Duplicate custom_exercises.id: "${ex.id}".');
+      }
+      if (ex.name.trim().isEmpty) {
+        errors.add('custom_exercises[${ex.id}].name must not be empty.');
+      }
+      if (ex.primaryMuscle.trim().isEmpty) {
+        errors.add(
+          'custom_exercises[${ex.id}].primary_muscle must not be empty.',
+        );
+      }
+      _checkEnum(
+        'custom_exercises[${ex.id}].movement_pattern',
+        ex.movementPattern,
+        MovementPattern.fromDbValue,
+        errors,
+      );
+      _checkEquipmentListJson(
+        'custom_exercises[${ex.id}].required_equipment_json',
+        ex.requiredEquipmentJson,
+        errors,
+      );
+      if (ex.defaultRepMin < 1) {
+        errors.add(
+          'custom_exercises[${ex.id}].default_rep_min must be >= 1, '
+          'got ${ex.defaultRepMin}.',
+        );
+      }
+      if (ex.defaultRepMax < ex.defaultRepMin) {
+        errors.add(
+          'custom_exercises[${ex.id}].default_rep_max (${ex.defaultRepMax}) '
+          'must be >= default_rep_min (${ex.defaultRepMin}).',
+        );
+      }
+      if (ex.defaultRestSeconds < 0) {
+        errors.add(
+          'custom_exercises[${ex.id}].default_rest_seconds must be >= 0, '
+          'got ${ex.defaultRestSeconds}.',
+        );
+      }
+    }
+    return ids;
   }
 
   static Set<int> _validatePlans(
